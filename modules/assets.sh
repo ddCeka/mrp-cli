@@ -5,7 +5,7 @@ fetchAssetsInfo() {
     local VERSION PATCHES_API_URL CLI_API_URL REPO VERSION_URL REVANCED_API_URL
 
     internet || return 1
-
+    
     if [ "$("${CURL[@]}" "https://api.github.com/rate_limit" | jq -r '.resources.core.remaining')" -gt 5 ]; then
 
         mkdir -p "assets/$SOURCE"
@@ -142,9 +142,6 @@ fetchAssetsInfo() {
 fetchAssets() {
     local CTR SOURCE_TYPE
 
-    # Change source
-    rm -rf -- assets/* &> /dev/null
-
     if [ -e "assets/$SOURCE/.data" ]; then
         source "assets/$SOURCE/.data"
     else
@@ -185,13 +182,13 @@ fetchAssets() {
     fi
 
     if [ "$SOURCE_TYPE" == "morphe" ]; then
-        CLI_FILE="assets/Morphe-CLI-$CLI_VERSION.jar"
+        CLI_FILE="assets/morphe-cli-$CLI_VERSION.jar"
         [ -e "$CLI_FILE" ] || rm -- assets/Morphe-CLI-* &> /dev/null
     elif [ "$SOURCE_TYPE" == "rvx" ]; then
-        CLI_FILE="assets/RVX-CLI-$CLI_VERSION.jar"
+        CLI_FILE="assets/rvx-cli-$CLI_VERSION.jar"
         [ -e "$CLI_FILE" ] || rm -- assets/RVX-CLI-* &> /dev/null
     else
-        CLI_FILE="assets/ReVanced-CLI-$CLI_VERSION.jar"
+        CLI_FILE="assets/revanced-cli-$CLI_VERSION.jar"
         [ -e "$CLI_FILE" ] || rm -- assets/ReVanced-CLI-* &> /dev/null
     fi
 
@@ -210,9 +207,9 @@ fetchAssets() {
     done
 
     if [ "$SOURCE_TYPE" == "morphe" ]; then
-        PATCHES_FILE="assets/$SOURCE/Patches-$PATCHES_VERSION.mpp"
+        PATCHES_FILE="assets/$SOURCE/patches-$PATCHES_VERSION.mpp"
     else
-        PATCHES_FILE="assets/$SOURCE/Patches-$PATCHES_VERSION.rvp"
+        PATCHES_FILE="assets/$SOURCE/patches-$PATCHES_VERSION.rvp"
     fi
     [ -e "$PATCHES_FILE" ] || rm -- assets/"$SOURCE"/Patches-* &> /dev/null
 

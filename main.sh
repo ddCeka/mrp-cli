@@ -8,13 +8,9 @@ main() {
     setEnv LIGHT_THEME "off" init "$CONFIG_DIR/.config"
     setEnv PREFER_SPLIT_APK "off" init "$CONFIG_DIR/.config"
     setEnv USE_PRE_RELEASE "off" init "$CONFIG_DIR/.config"
-    setEnv LAUNCH_APP_AFTER_MOUNT "off" init "$CONFIG_DIR/.config"
-    setEnv ALLOW_APP_VERSION_DOWNGRADE "on" init "$CONFIG_DIR/.config"
     source "$CONFIG_DIR/.config"
 
     mkdir -p "assets" "apps" "logs" "$STORAGE" "$STORAGE/Patched"
-
-    [ "$ROOT_ACCESS" == true ] && MENU_ENTRY=(7 "Unmount Patched app")
 
     [ "$LIGHT_THEME" == "on" ] && THEME="LIGHT" || THEME="DARK"
     export DIALOGRC="$CONFIG_DIR/.DIALOGRC_$THEME"
@@ -48,15 +44,11 @@ main() {
             6)
                 deleteApps
                 ;;
-            7)
-                umountApp
-                ;;
         esac
     done
 }
 
 tput civis
-ROOT_ACCESS="$1"
 
 for MODULE in $(find modules -type f -name "*.sh"); do
     source "$MODULE"

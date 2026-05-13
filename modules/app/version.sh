@@ -8,7 +8,7 @@ fetchPage() {
 
     [[ -n "${PAGES_CACHE[$PAGE_NUM]}" ]] && return 0
 
-    notify info "Please Wait !!\n$([[ $PAGE_NUM -eq 1 ]] && echo "Scraping versions list for $APP_NAME from apkmirror.com..." || echo "Fetching next page...")"
+    notify info "Please Wait !!\n$([[ $PAGE_NUM -eq 1 ]] && echo "Finding versions list for $APP_NAME from apkmirror.com..." || echo "Fetching next page...")"
 
     local PAGE_CONTENT
     PAGE_CONTENT=$("${CURL[@]}" -A "$USER_AGENT" "https://www.apkmirror.com/uploads/page/$PAGE_NUM/?appcategory=$APKMIRROR_APP_NAME" 2>/dev/null)
@@ -39,19 +39,18 @@ showRecommendedVersions() {
     [[ -n "$STORED_APK" ]] && STORED_VER=$(basename "$STORED_APK" .apk)
 
     readarray -t RECOMMENDED_LIST < <(
-        jq -nrc --arg PKG "$PKG_NAME" --arg INSTALLED "$INSTALLED_VERSION" --arg STORED "$STORED_VER" --argjson PATCHES "$AVAILABLE_PATCHES" '
+        jq -nrc --arg PKG "$PKG_NAME" --arg STORED "$STORED_VER" --argjson PATCHES "$AVAILABLE_PATCHES" '
             ($PATCHES[] | select(.pkgName == $PKG) | .versions // []) as $REC |
             (if $STORED != "" then [{
                 ver: $STORED,
                 tag: (["[RECENT]"]
                     + (if $REC | index($STORED) then ["[RECOMMENDED]"] else [] end)
-                    + (if $STORED == $INSTALLED then ["[INSTALLED]"] else [] end)
                     | join(""))
             }] else [] end) +
             [if ($REC | length) > 0 then
                 $REC | reverse | .[] | select(. != $STORED) | {
                     ver: .,
-                    tag: (if . == $INSTALLED then "[INSTALLED]" else "[RECOMMENDED]" end)
+                    tag: "[RECOMMENDED]"
                 }
             else empty end] |
             .[] | {version: .ver, tag: .tag, url: null}, "\(.ver)|\(.tag)"
@@ -127,6 +126,5 @@ showMoreVersions() {
 chooseVersion() {
     unset APP_VER APP_DL_URL
     internet || return 1
-    getInstalledVersion
     showRecommendedVersions
 }

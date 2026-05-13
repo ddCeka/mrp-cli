@@ -7,8 +7,6 @@ configure() {
         "LIGHT_THEME" "Light Theme" "$LIGHT_THEME"
         "PREFER_SPLIT_APK" "Prefer Split APK" "$PREFER_SPLIT_APK"
         "USE_PRE_RELEASE" "Use Pre-release" "$USE_PRE_RELEASE"
-        "LAUNCH_APP_AFTER_MOUNT" "Launch App After Mount" "$LAUNCH_APP_AFTER_MOUNT"
-        "ALLOW_APP_VERSION_DOWNGRADE" "Allow App Version Downgrade" "$ALLOW_APP_VERSION_DOWNGRADE"
     )
 
     readarray -t UPDATED_CONFIG < <(
