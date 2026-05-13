@@ -112,5 +112,5 @@ parseJsonFromAPI() {
         return 1
     fi
 
-    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/Patches-$PATCHES_VERSION.json"
+    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/patches-$PATCHES_VERSION.json"
 }

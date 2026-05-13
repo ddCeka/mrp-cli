@@ -291,5 +291,5 @@ parseJsonFromCLI() {
 
     unset TOTAL CTR PATCHES
 
-    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/Patches-$PATCHES_VERSION.json"
+    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/patches-$PATCHES_VERSION.json"
 }

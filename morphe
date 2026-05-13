@@ -12,18 +12,14 @@ Usage: morphe [OPTION]
 
 Options:
 -h:  Print help statement
--r:  Disable Root access
 -u:  Disable Update Check
 -v:  Print current version"
 
-while getopts ":hruv" OPT 2> /dev/null; do
+while getopts ":huv" OPT 2> /dev/null; do
     case $OPT in
         h)
             echo -e "$HELP"
             exit
-            ;;
-        r)
-            ROOT_ACCESS=false
             ;;
         u)
             INTERNET_ACCESS=false
@@ -83,15 +79,9 @@ fi
 
 clear
 
-if [ "$ROOT_ACCESS" != false ] && su -c 'exit' &> /dev/null; then
-    ROOT_ACCESS=true
-else
-    ROOT_ACCESS=false
-fi
-
 cd "$SRC" &> /dev/null || terminate
 
-bash main.sh "$ROOT_ACCESS"
+bash main.sh
 EXIT_CODE=$?
 
 exit "$EXIT_CODE"

@@ -28,7 +28,7 @@ findPatchedApp() {
 }
 
 patchApp() {
-    local SOURCE_TYPE
+    local SOURCE_TYPE KEYDIR
 
     if [ ! -e "apps/$APP_NAME/$APP_VER.apk" ]; then
         notify msg "Apk not found !!\nTry importing Apk from Storage."
@@ -44,13 +44,14 @@ patchApp() {
             ;;
     esac
     # Custom key - Need bks format
-    if [ -f "$STORAGE/ceka.keystore" ]; then
-        if grep -qa "Morphe Key" "$STORAGE/ceka.keystore"; then
-            mv "$STORAGE/ceka.keystore" "$STORAGE/morphe.keystore"
-        elif grep -qa "ReVanced Key" "$STORAGE/ceka.keystore"; then
-            mv "$STORAGE/ceka.keystore" "$STORAGE/revanced.keystore"
+    KEYDIR="$HOME/.keystore"
+    if [ -f "$KEYDIR/ceka.bks" ]; then
+        if grep -qa "Morphe Key" "$STORAGE/morphe.keystore"; then
+            cp "$KEYDIR/ceka.bks" "$STORAGE/morphe.keystore"
+        elif grep -qa "ReVanced Key" "$STORAGE/revanced.keystore"; then
+            cp "$KEYDIR/ceka.bks" "$STORAGE/revanced.keystore"
         else
-            rm "$STORAGE/ceka.keystore"
+            notify msg "No custom key found !!\nContinue with default key."
         fi
     fi
 
@@ -84,7 +85,7 @@ patchApp() {
             '
         )
 
-        echo -e "Root Access: $ROOT_ACCESS\nArchitecture: $ARCH\nApp: $APP_NAME v$APP_VER\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
+        echo -e "App: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
 
         java -jar "$CLI_FILE" patch \
             --continue-on-error --force --exclusive -p "$PATCHES_FILE" \
@@ -129,13 +130,13 @@ patchApp() {
             '
         )
 
-        echo -e "Root Access: $ROOT_ACCESS\nArchitecture: $ARCH\nApp: $APP_NAME v$APP_VER\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
+        echo -e "App: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
 
         java -jar "$CLI_FILE" patch \
             --bypass-verification --force --exclusive -p "$PATCHES_FILE" \
             -o "apps/$APP_NAME/$APP_VER-$SOURCE.apk" \
             "${ARGUMENTS[@]}" \
-            --custom-aapt2-binary="$HOME/bin/aapt2" \
+            --custom-aapt2-binary="$HOME/.local/bin/aapt2" \
             --keystore="$STORAGE/revanced.keystore" \
             "apps/$APP_NAME/$APP_VER.apk" |&
             tee -a "logs/patch_log.txt" |
@@ -175,13 +176,13 @@ patchApp() {
             '
         )
 
-        echo -e "Root Access: $ROOT_ACCESS\nArchitecture: $ARCH\nApp: $APP_NAME v$APP_VER\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
+        echo -e "App: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "logs/patch_log.txt"
 
         java -jar "$CLI_FILE" patch \
             --force --exclusive --purge --patches="$PATCHES_FILE" \
             --out="apps/$APP_NAME/$APP_VER-$SOURCE.apk" \
             "${ARGUMENTS[@]}" \
-            --custom-aapt2-binary="$HOME/bin/aapt2" \
+            --custom-aapt2-binary="$HOME/.local/bin/aapt2" \
             --keystore="$STORAGE/revanced.keystore" \
             "apps/$APP_NAME/$APP_VER.apk" |&
             tee -a "logs/patch_log.txt" |

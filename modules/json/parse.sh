@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 parsePatchesJson() {
-    while [ ! -e "assets/$SOURCE/Patches-$PATCHES_VERSION.json" ]; do
+    while [ ! -e "assets/$SOURCE/patches-$PATCHES_VERSION.json" ]; do
         if [ -n "$JSON_URL" ]; then
             parseJsonFromAPI
             continue
@@ -10,7 +10,7 @@ parsePatchesJson() {
         tput civis
     done
 
-    [ -n "$AVAILABLE_PATCHES" ] || AVAILABLE_PATCHES=$(jq -rc '.' "assets/$SOURCE/Patches-$PATCHES_VERSION.json")
+    [ -n "$AVAILABLE_PATCHES" ] || AVAILABLE_PATCHES=$(jq -rc '.' "assets/$SOURCE/patches-$PATCHES_VERSION.json")
 
     [ -n "$ENABLED_PATCHES" ] || ENABLED_PATCHES=$(jq -erc '.' "logs/$SOURCE-patches.json" 2> /dev/null || echo '[]')
 
