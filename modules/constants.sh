@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-SRC="$HOME/.local/morphe"
+SRC="$HOME/.local/mrp"
 CONFIG_DIR="config"
 source "$CONFIG_DIR/.info"
 STORAGE="$HOME/app"
@@ -10,7 +10,7 @@ DPI=$(getprop ro.sf.lcd_density)
 
 USER_AGENT="APKUpdater"
 
-DIALOG=(dialog --backtitle "Morphe ${VERSION}" --no-shadow --begin 2 0)
+DIALOG=(dialog --backtitle "Mrp ${VERSION}" --no-shadow --begin 2 0)
 
 CURL=(curl -sL --fail-early --connect-timeout 2 --max-time 5 -H 'Cache-Control: no-cache')
 

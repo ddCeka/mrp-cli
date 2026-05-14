@@ -1,14 +1,14 @@
 #!/usr/bin/bash
 
-SRC="$HOME/.local/morphe"
+SRC="$HOME/.local/mrp"
 CONFIG_DIR="config"
 [ -e "$CONFIG_DIR/.config" ] && source "$CONFIG_DIR/.config"
 
-HELP="morphe 
+HELP="mrp 
 
 A TUI Wrapper for Morphe CLI
 
-Usage: morphe [OPTION]
+Usage: mrp [OPTION]
 
 Options:
 -h:  Print help statement
@@ -29,7 +29,7 @@ while getopts ":huv" OPT 2> /dev/null; do
                 source "$CONFIG_DIR/.info"
                 echo "$VERSION"
             else
-                echo "Morphe not installed !!"
+                echo "Mrp not installed !!"
             fi
             exit
             ;;

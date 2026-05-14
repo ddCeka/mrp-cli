@@ -183,13 +183,13 @@ fetchAssets() {
 
     if [ "$SOURCE_TYPE" == "morphe" ]; then
         CLI_FILE="assets/morphe-cli-$CLI_VERSION.jar"
-        [ -e "$CLI_FILE" ] || rm -- assets/Morphe-CLI-* &> /dev/null
+        [ -e "$CLI_FILE" ] || rm -- assets/morphe-cli-* &> /dev/null
     elif [ "$SOURCE_TYPE" == "rvx" ]; then
         CLI_FILE="assets/rvx-cli-$CLI_VERSION.jar"
-        [ -e "$CLI_FILE" ] || rm -- assets/RVX-CLI-* &> /dev/null
+        [ -e "$CLI_FILE" ] || rm -- assets/rvx-cli-* &> /dev/null
     else
         CLI_FILE="assets/revanced-cli-$CLI_VERSION.jar"
-        [ -e "$CLI_FILE" ] || rm -- assets/ReVanced-CLI-* &> /dev/null
+        [ -e "$CLI_FILE" ] || rm -- assets/revanced-cli-* &> /dev/null
     fi
 
     CTR=2 && while [ "$CLI_SIZE" != "$(stat -c %s "$CLI_FILE" 2> /dev/null || echo 0)" ]; do
@@ -211,7 +211,7 @@ fetchAssets() {
     else
         PATCHES_FILE="assets/$SOURCE/patches-$PATCHES_VERSION.rvp"
     fi
-    [ -e "$PATCHES_FILE" ] || rm -- assets/"$SOURCE"/Patches-* &> /dev/null
+    [ -e "$PATCHES_FILE" ] || rm -- assets/"$SOURCE"/patches-* &> /dev/null
 
     CTR=2 && while { [ "$PATCHES_SIZE" == "0" ] && [ ! -s "$PATCHES_FILE" ]; } || { [ "$PATCHES_SIZE" != "0" ] && [ "$PATCHES_SIZE" != "$(stat -c %s "$PATCHES_FILE" 2> /dev/null || echo 0)" ]; }; do
         if [ $CTR -eq 0 ]; then

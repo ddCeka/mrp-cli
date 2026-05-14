@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-SRC="$HOME/.local/morphe"
+SRC="$HOME/.local/mrp"
 CONFIG_DIR="config"
 source "$CONFIG_DIR/.info"
 
@@ -26,7 +26,7 @@ setEnv() {
 }
 
 notify() {
-    dialog --backtitle "Morphe ${VERSION}" --"$1"box "$2" 12 45
+    dialog --backtitle "Mrp ${VERSION}" --"$1"box "$2" 12 45
 }
 
 internet() {
