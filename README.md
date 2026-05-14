@@ -40,3 +40,22 @@ Or use with arguments. Check them with `morphe -h`
 
 # Thanks & Credits
 [Morphe](https://github.com/MorpheApp)  
+
+## Patches sources used in here
+
+- [morphe-patches](https://github.com/MorpheApp/morphe-patches)
+- [anddea](https://github.com/anddea/revanced-patches)
+- [anddea-morphed](https://github.com/wchill/anddea-rvx-morphed)
+- [adobo](https://github.com/jkennethcarino/adobo)
+- [binarymend](https://github.com/binarymend/morphe-patches)
+- [de-vanced](https://github.com/RookieEnough/De-Vanced)
+- [hoo-dles](https://github.com/hoo-dles/morphe-patches)
+- [patcheddit](https://github.com/wchill/patcheddit)
+- [paresh](https://gitlab.com/Paresh-Maheshwari/paresh-patches)
+- [piko](https://github.com/crimera/piko)
+
+## License
+
+- [License](LICENSE)
+- Each patches source have their own license
+
