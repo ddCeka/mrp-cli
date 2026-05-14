@@ -1,4 +1,4 @@
-# Morphe 🛠️
+# Mrp 🛠️
 ### A TUI wrapper for Morphe CLI with amazing features.
 
 ## Termux
@@ -29,9 +29,9 @@
 3. Clone this repo and run `./install`.
 
 ## Usage
-After installation, type `morphe` in termux and press enter.
+After installation, type `mrp` in termux and press enter.
 
-Or use with arguments. Check them with `morphe -h`
+Or use with arguments. Check them with `mrp -h`
 
 ## Uninstallation
 1. Open Termux.
