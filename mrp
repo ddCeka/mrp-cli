@@ -1,32 +1,25 @@
 #!/usr/bin/bash
 
 SRC="$HOME/.local/mrp"
-CONFIG_DIR="config"
-[ -e "$CONFIG_DIR/.config" ] && source "$CONFIG_DIR/.config"
 
-HELP="mrp 
-
+HELP="
 A TUI Wrapper for Morphe CLI
 
 Usage: mrp [OPTION]
 
 Options:
 -h:  Print help statement
--u:  Disable Update Check
 -v:  Print current version"
 
-while getopts ":huv" OPT 2> /dev/null; do
+while getopts ":hv" OPT 2> /dev/null; do
     case $OPT in
         h)
             echo -e "$HELP"
             exit
             ;;
-        u)
-            INTERNET_ACCESS=false
-            ;;
         v)
             if [ -e "$SRC" ]; then
-                source "$CONFIG_DIR/.info"
+                source "$SRC/config/.info"
                 echo "$VERSION"
             else
                 echo "Mrp not installed !!"

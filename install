@@ -29,13 +29,13 @@ install_mrp() {
 	echo "    [*] Installing mrp..."
 	# Delete old files
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
-	    echo "    [*] Deleting files from previous installation..."}
+	    echo "    [*] Deleting files from previous installation..."
 		{ rm -rf $PREFIX/bin/mrp $TERMUX_DIR; echo; }
 	fi
 	# Copying files
 	{ echo "    [*] Copying files in destination directory..."; }
 	{ mkdir -p $TERMUX_DIR; cp -r $DIR/mrp $PREFIX/bin; cp -r $DIR/. $TERMUX_DIR; }
-	{ chmod +x $PREFIX/bin/mrp $TERMUX_DIR/main.sh; }
+	chmod +x $PREFIX/bin/mrp
 	# Verify files 
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
 		{ echo; echo "    [*] Successfully Installed."; }
