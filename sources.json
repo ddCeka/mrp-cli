@@ -1,13 +1,5 @@
 [
     {
-        "source": "ReVanced",
-        "repository": "ReVanced/revanced-patches",
-        "api": {
-            "json": "https://api.revanced.app/v4/patches/list",
-            "version": null
-        }
-    },
-    {
         "source": "Anddea",
         "repository": "anddea/revanced-patches",
         "api": {
@@ -68,14 +60,6 @@
         "repository": "jkennethcarino/adobo",
         "api": {
             "json": "https://raw.githubusercontent.com/jkennethcarino/adobo/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "Paresh",
-        "repository": "Paresh-Maheshwari/paresh-patches",
-        "api": {
-            "json": "https://gitlab.com/Paresh-Maheshwari/paresh-patches/-/raw/main/patches-list.json",
             "version": null
         }
     },
