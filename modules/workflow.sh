@@ -5,8 +5,7 @@ initiateWorkflow() {
     while true; do
         case "$TASK" in
             "CHOOSE_APP")
-                chooseApp
-                [ "$TASK" == "CHOOSE_APP" ] && break
+                chooseApp || break
                 ;;
             "DOWNLOAD_APP")
                 downloadApp || continue
@@ -34,5 +33,4 @@ initiateWorkflow() {
                 ;;
         esac
     done
-    unset TASK
 }

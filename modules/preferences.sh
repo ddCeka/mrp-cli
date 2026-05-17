@@ -2,17 +2,15 @@
 
 configure() {
     local CONFIG_OPTS UPDATED_CONFIG THEME
-    local PREV_USE_PRE_RELEASE="$USE_PRE_RELEASE"
     CONFIG_OPTS=(
-        "LIGHT_THEME" "Light Theme" "$LIGHT_THEME"
-        "PREFER_SPLIT_APK" "Prefer Split APK" "$PREFER_SPLIT_APK"
-        "USE_PRE_RELEASE" "Use Pre-release" "$USE_PRE_RELEASE"
+        "LIGHT_THEME" "$LIGHT_THEME"
+        "PREFER_SPLIT_APK" "$PREFER_SPLIT_APK"
     )
 
     readarray -t UPDATED_CONFIG < <(
         "${DIALOG[@]}" \
-            --title '| Settings |' \
-            --no-tags \
+            --title '| Configure |' \
+            --no-items \
             --separate-output \
             --no-cancel \
             --ok-label 'Save' \
@@ -21,18 +19,14 @@ configure() {
             2>&1 > /dev/tty
     )
 
-    sed -i "s|='on'|='off'|" "$CONFIG_DIR/.config"
+    sed -i "s|='on'|='off'|" config/.config
 
     for CONFIG_OPT in "${UPDATED_CONFIG[@]}"; do
-        setEnv "$CONFIG_OPT" on update "$CONFIG_DIR/.config"
+        setEnv "$CONFIG_OPT" on update config/.config
     done
 
-    source "$CONFIG_DIR/.config"
-
-    if [ "$PREV_USE_PRE_RELEASE" != "$USE_PRE_RELEASE" ]; then
-        rm -f assets/*/.data assets/*-cli.data &> /dev/null
-    fi
+    source config/.config
 
     [ "$LIGHT_THEME" == "on" ] && THEME="LIGHT" || THEME="DARK"
-    export DIALOGRC="$CONFIG_DIR/.DIALOGRC_$THEME"
+    export DIALOGRC="config/.DIALOGRC_$THEME"
 }

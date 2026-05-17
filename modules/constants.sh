@@ -1,9 +1,8 @@
 #!/usr/bin/bash
 
 SRC="$HOME/.local/mrp"
-CONFIG_DIR="config"
-source "$CONFIG_DIR/.info"
-STORAGE="$HOME/app"
+source "$SRC/config/.info"
+STORAGE="/storage/emulated/0/AppManager/apks"
 
 ARCH=$(getprop ro.product.cpu.abi)
 DPI=$(getprop ro.sf.lcd_density)

@@ -1,8 +1,7 @@
 #!/usr/bin/bash
 
 SRC="$HOME/.local/mrp"
-CONFIG_DIR="config"
-source "$CONFIG_DIR/.info"
+source "$SRC/config/.info"
 
 terminate() {
     killall -9 java &> /dev/null
