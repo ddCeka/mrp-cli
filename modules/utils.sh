@@ -1,5 +1,8 @@
 #!/usr/bin/bash
 
+SRC="$HOME/.local/mrp"
+source "$SRC/config/.info"
+
 terminate() {
     killall -9 java &> /dev/null
     killall -9 dialog &> /dev/null
@@ -22,12 +25,12 @@ setEnv() {
 }
 
 notify() {
-    dialog --backtitle 'Revancify' --"$1"box "$2" 12 45
+    dialog --backtitle "Mrp ${VERSION}" --"$1"box "$2" 12 45
 }
 
 internet() {
     if ! ping -c 1 google.com &> /dev/null; then
-        notify msg "Oops! No Internet Connection available.\n\nConnect to Internet and try again later."
+        notify msg "No Internet Connection available.\n\nConnect to Internet and try again later."
         return 1
     fi
 }

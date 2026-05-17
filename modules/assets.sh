@@ -14,7 +14,7 @@ fetchAssetsInfo() {
 
         notify info "Fetching Assets Info..."
 
-        if ! "${CURL[@]}" "https://api.github.com/repos/ReVanced/revanced-cli/releases/latest" |
+        if ! "${CURL[@]}" "https://api.github.com/repos/ddCeka/morphe-cli/releases/latest" |
             jq -r '
                 "CLI_VERSION='\''\(.tag_name)'\''",
                 (
@@ -62,7 +62,7 @@ fetchAssetsInfo() {
                 "PATCHES_VERSION='\''\(.tag_name)'\''",
                 (
                     .assets[] |
-                    if (.name | endswith(".rvp")) then
+                    if (.name | endswith(".mpp")) then
                         "PATCHES_URL='\''\(.browser_download_url)'\''",
                         "PATCHES_SIZE='\''\(.size|tostring)'\''"
                     else
@@ -77,7 +77,7 @@ fetchAssetsInfo() {
 
         [ -n "$JSON_URL" ] && setEnv JSON_URL "$JSON_URL" init "assets/$SOURCE/.data"
     else
-        notify msg "Unable to check for update.\nYou are probably rate-limited at this moment.\nTry again later or Run again with '-o' argument."
+        notify msg "Unable to check for update.\nYou are probably rate-limited at this moment.\nTry again later."
         return 1
     fi
     source "assets/.data"
@@ -100,7 +100,7 @@ fetchAssets() {
     CTR=2 && while [ "$CLI_SIZE" != "$(stat -c %s "$CLI_FILE" 2> /dev/null || echo 0)" ]; do
         if [ $CTR -eq 0 ]; then
             rm "$CLI_FILE" &> /dev/null
-            notify msg "Oops! Unable to download completely.\n\nRetry or change your Network."
+            notify msg "Unable to download completely.\n\nRetry or change your Network."
             return 1
         fi
         ((CTR--))
@@ -111,20 +111,20 @@ fetchAssets() {
         tput civis
     done
 
-    PATCHES_FILE="assets/$SOURCE/Patches-$PATCHES_VERSION.rvp"
-    [ -e "$PATCHES_FILE" ] || rm -- assets/"$SOURCE"/Patches-* &> /dev/null
+    PATCHES_FILE="assets/$SOURCE/patches-$PATCHES_VERSION.mpp"
+    [ -e "$PATCHES_FILE" ] || rm -- assets/"$SOURCE"/patches-* &> /dev/null
 
     CTR=2 && while [ "$PATCHES_SIZE" != "$(stat -c %s "$PATCHES_FILE" 2> /dev/null || echo 0)" ]; do
         if [ $CTR -eq 0 ]; then
             rm "$PATCHES_FILE" &> /dev/null
-            notify msg "Oops! Unable to download completely.\n\nRetry or change your Network."
+            notify msg "Unable to download completely.\n\nRetry or change your Network."
             return 1
         fi
         ((CTR--))
         "${WGET[@]}" "$PATCHES_URL" -O "$PATCHES_FILE" |&
             stdbuf -o0 cut -b 63-65 |
             stdbuf -o0 grep '[0-9]' |
-            "${DIALOG[@]}" --gauge "File    : Patches-$PATCHES_VERSION.rvp\nSize    : $(numfmt --to=iec --format="%0.1f" "$PATCHES_SIZE")\n\nDownloading..." -1 -1 "$(($(($(stat -c %s "$PATCHES_FILE" 2> /dev/null || echo 0) * 100)) / PATCHES_SIZE))"
+            "${DIALOG[@]}" --gauge "File    : patches-$PATCHES_VERSION.mpp\nSize    : $(numfmt --to=iec --format="%0.1f" "$PATCHES_SIZE")\n\nDownloading..." -1 -1 "$(($(($(stat -c %s "$PATCHES_FILE" 2> /dev/null || echo 0) * 100)) / PATCHES_SIZE))"
         tput civis
     done
 

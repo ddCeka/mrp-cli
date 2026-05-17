@@ -163,7 +163,7 @@ parseJsonFromCLI() {
                     map(
                         if .pkgName == $PKG_NAME then
                             .patches |= (
-                                if ($USE | toboolean) then
+                                if ($USE == "true") then
                                     .recommended += [$PATCH_NAME]
                                 else
                                     .optional += [$PATCH_NAME]
@@ -185,5 +185,5 @@ parseJsonFromCLI() {
 
     unset TOTAL CTR PATCHES
 
-    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/Patches-$PATCHES_VERSION.json"
+    echo "$AVAILABLE_PATCHES" > "assets/$SOURCE/patches-$PATCHES_VERSION.json"
 }

@@ -40,12 +40,12 @@ patchApp() {
             .options as $OPTIONS |
             .patches[] |
             . as $PATCH_NAME |
-            "--enable",
+            "-e",
             $PATCH_NAME,
             (
                 $OPTIONS[] |
                 if .patchName == $PATCH_NAME then
-                    "--options=" +
+                    "-O=" +
                     .key + "=" +
                     (
                         .value |
@@ -62,27 +62,24 @@ patchApp() {
         '
     )
 
-    echo -e "Root Access: $ROOT_ACCESS\nArchitecture: $ARCH\nApp: $APP_NAME v$APP_VER\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "$STORAGE/patch_log.txt"
+    echo -e "App: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "$STORAGE/logs/patch_log.txt"
 
     java -jar "$CLI_FILE" patch \
-        --force --exclusive --purge --patches="$PATCHES_FILE" \
+        --continue-on-error --force --exclusive -p "$PATCHES_FILE" \
         --out="apps/$APP_NAME/$APP_VER-$SOURCE.apk" \
         "${ARGUMENTS[@]}" \
-        --custom-aapt2-binary="./bin/aapt2" \
-        --keystore="$STORAGE/revancify.keystore" \
+        --keystore="$STORAGE/morphe.keystore" \
         "apps/$APP_NAME/$APP_VER.apk" |&
-        tee -a "$STORAGE/patch_log.txt" |
+        tee -a "$STORAGE/logs/patch_log.txt" |
         "${DIALOG[@]}" \
             --ok-label 'Continue' \
-            --extra-button \
-            --extra-label 'Share Logs' \
             --cursor-off-label \
             --programbox "Patching $APP_NAME $APP_VER" -1 -1
     EXIT_CODE=$?
     tput civis
 
     if [ $EXIT_CODE -eq 3 ]; then
-        termux-open --send "$STORAGE/patch_log.txt"
+        notify msg "Something went wrong !!\nCheck the logs."
     fi
 
     if [ ! -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]; then

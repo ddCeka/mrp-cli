@@ -2,7 +2,10 @@
 
 configure() {
     local CONFIG_OPTS UPDATED_CONFIG THEME
-    CONFIG_OPTS=("LIGHT_THEME" "$LIGHT_THEME" "PREFER_SPLIT_APK" "$PREFER_SPLIT_APK" "LAUNCH_APP_AFTER_MOUNT" "$LAUNCH_APP_AFTER_MOUNT" ALLOW_APP_VERSION_DOWNGRADE "$ALLOW_APP_VERSION_DOWNGRADE")
+    CONFIG_OPTS=(
+        "LIGHT_THEME" "$LIGHT_THEME"
+        "PREFER_SPLIT_APK" "$PREFER_SPLIT_APK"
+    )
 
     readarray -t UPDATED_CONFIG < <(
         "${DIALOG[@]}" \
@@ -16,13 +19,13 @@ configure() {
             2>&1 > /dev/tty
     )
 
-    sed -i "s|='on'|='off'|" .config
+    sed -i "s|='on'|='off'|" config/.config
 
     for CONFIG_OPT in "${UPDATED_CONFIG[@]}"; do
-        setEnv "$CONFIG_OPT" on update .config
+        setEnv "$CONFIG_OPT" on update config/.config
     done
 
-    source .config
+    source config/.config
 
     [ "$LIGHT_THEME" == "on" ] && THEME="LIGHT" || THEME="DARK"
     export DIALOGRC="config/.DIALOGRC_$THEME"

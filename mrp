@@ -1,0 +1,80 @@
+#!/usr/bin/bash
+
+SRC="$HOME/.local/mrp"
+
+HELP="
+A TUI Wrapper for Morphe CLI
+
+Usage: mrp [OPTION]
+
+Options:
+-h:  Print help statement
+-v:  Print current version"
+
+while getopts ":hv" OPT 2> /dev/null; do
+    case $OPT in
+        h)
+            echo -e "$HELP"
+            exit
+            ;;
+        v)
+            if [ -e "$SRC" ]; then
+                source "$SRC/config/.info"
+                echo "$VERSION"
+            else
+                echo "Mrp not installed !!"
+            fi
+            exit
+            ;;
+        ?)
+            echo -e "Invalid option specified: -${OPTARG}"
+            echo -e "$HELP"
+            exit 1
+            ;;
+    esac
+done
+
+terminate() {
+    killall -9 curl &> /dev/null
+    killall -9 wget &> /dev/null
+    clear
+    echo "Script terminated !!"
+    exit 1
+}
+trap terminate SIGTERM SIGINT SIGABRT
+
+installDependencies() {
+    local BINS BIN
+    echo "Checking dependencies..."
+
+    BINS=$(ls "$PREFIX/bin")
+    grep -q java <<< "$BINS" || PKGS+=("openjdk-21")
+    grep -q apkeditor <<< "$BINS" || PKGS+=("apkeditor")
+    grep -q wget <<< "$BINS" || PKGS+=("wget")
+    grep -q tput <<< "$BINS" || PKGS+=("ncurses-utils")
+    grep -q dialog <<< "$BINS" || PKGS+=("dialog")
+    grep -q pup <<< "$BINS" || PKGS+=("pup")
+    grep -q jq <<< "$BINS" || PKGS+=("jq")
+    grep -q unzip <<< "$BINS" || PKGS+=("unzip")
+
+    if [ "${#PKGS[@]}" -ne 0 ]; then
+        pkg update || return 1
+        yes | pkg install "${PKGS[@]}" || return 1
+    fi
+
+    return 0
+}
+
+if ! installDependencies; then
+    echo -e "Dependencies not installed !!\nRun again with stable internet connection."
+    exit 1
+fi
+
+clear
+
+cd "$SRC" &> /dev/null || terminate
+
+bash main.sh
+EXIT_CODE=$?
+
+exit "$EXIT_CODE"

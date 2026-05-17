@@ -143,7 +143,7 @@ downloadAppFile() {
             "$(($(($(stat -c %s "apps/$APP_NAME/$APP_VER.$APP_EXT" || echo 0) * 100)) / APP_SIZE))"
     tput civis
     if [ "$APP_SIZE" != "$(stat -c %s "apps/$APP_NAME/$APP_VER.$APP_EXT" || echo 0)" ]; then
-        notify msg "Oh No !!\nUnable to complete download. Please Check your internet connection and Retry."
+        notify msg "Unable to complete download. Please Check your internet connection and Retry."
         return 1
     fi
 }
