@@ -48,7 +48,7 @@ fetchAppsInfo() {
                 )
             ' 2> /dev/null
     ); then
-        rm assets/"$SOURCE"/Apps-*.json &> /dev/null
+        rm assets/"$SOURCE"/apps-*.json &> /dev/null
 
         echo "$RESPONSE_JSON" |
             jq -c '
@@ -73,7 +73,7 @@ fetchAppsInfo() {
                             ),
                     }]
                 )
-            ' > "assets/$SOURCE/Apps-$PATCHES_VERSION.json" \
+            ' > "assets/$SOURCE/apps-$PATCHES_VERSION.json" \
                 2> /dev/null
     else
         if [ -n "$TASK" ]; then

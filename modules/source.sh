@@ -15,6 +15,6 @@ changeSource() {
 
     [ "$SOURCE" == "$SELECTED_SOURCE" ] && return
     SOURCE="$SELECTED_SOURCE"
-    setEnv SOURCE "$SOURCE" update "$CONFIG_DIR/.config"
+    setEnv SOURCE "$SOURCE" update config/.config
     unset AVAILABLE_PATCHES APPS_INFO APPS_LIST ENABLED_PATCHES
 }

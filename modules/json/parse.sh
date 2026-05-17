@@ -12,13 +12,13 @@ parsePatchesJson() {
 
     [ -n "$AVAILABLE_PATCHES" ] || AVAILABLE_PATCHES=$(jq -rc '.' "assets/$SOURCE/patches-$PATCHES_VERSION.json")
 
-    [ -n "$ENABLED_PATCHES" ] || ENABLED_PATCHES=$(jq -erc '.' "logs/$SOURCE-patches.json" 2> /dev/null || echo '[]')
+    [ -n "$ENABLED_PATCHES" ] || ENABLED_PATCHES=$(jq -erc '.' "$STORAGE/logs/$SOURCE-patches.json" 2> /dev/null || echo '[]')
 
     while [ -z "$APPS_LIST" ]; do
-        if [ -e "assets/$SOURCE/Apps-$PATCHES_VERSION.json" ]; then
+        if [ -e "assets/$SOURCE/apps-$PATCHES_VERSION.json" ]; then
             # Migration
-            if ! jq -e '.[0].appUrl' "assets/$SOURCE/Apps-$PATCHES_VERSION.json" &>/dev/null; then
-                rm "assets/$SOURCE/Apps-$PATCHES_VERSION.json"
+            if ! jq -e '.[0].appUrl' "assets/$SOURCE/apps-$PATCHES_VERSION.json" &>/dev/null; then
+                rm "assets/$SOURCE/apps-$PATCHES_VERSION.json"
                 fetchAppsInfo || return 1
             fi
             readarray -t APPS_LIST < <(
@@ -33,12 +33,12 @@ parsePatchesJson() {
                         end
                     ) |
                     .[][]
-                ' "assets/$SOURCE/Apps-$PATCHES_VERSION.json"
+                ' "assets/$SOURCE/apps-$PATCHES_VERSION.json"
             )
         fi
         if [ ${#APPS_LIST[@]} -eq 0 ]; then
             unset APPS_LIST
-            rm assets/"$SOURCE"/Apps-*.json &> /dev/null
+            rm assets/"$SOURCE"/apps-*.json &> /dev/null
             fetchAppsInfo || return 1
         fi
     done

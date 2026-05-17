@@ -86,11 +86,10 @@ showMoreVersions() {
         fetchPage "$CURRENT_PAGE" || return 1
 
         readarray -t PAGE_LIST < <(
-            jq -rc --arg INSTALLED_VERSION "$INSTALLED_VERSION" --arg PKG_NAME "$PKG_NAME" --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
+            jq -rc --arg PKG_NAME "$PKG_NAME" --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
                 (($AVAILABLE_PATCHES[] | select(.pkgName == $PKG_NAME) | .versions) // []) as $SUPPORTED |
                 .[] | .version as $V |
                 if ($SUPPORTED | index($V)) != null then .tag = "[RECOMMENDED]"
-                elif $V == $INSTALLED_VERSION then .tag = "[INSTALLED]"
                 else . end |
                 ., "\(.version)|\(.tag)"
             ' <<< "${PAGES_CACHE[$CURRENT_PAGE]}"
