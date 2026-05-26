@@ -7,7 +7,7 @@ terminate() {
     killall -9 java &> /dev/null
     killall -9 dialog &> /dev/null
     killall -9 WGET &> /dev/null
-    rm -rf -- *temporary*
+    rm -rf -- morphe-data
     tput cnorm
     clear
     exit "${1:-0}"
