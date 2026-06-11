@@ -33,6 +33,9 @@ After installation, type `mrp` in termux and press enter.
 
 Or use with arguments. Check them with `mrp -h`
 
+> [!TIP]
+> simply rename .apks to .apkm then you can import it too.
+
 ## Uninstallation
 1. Open Termux.
 2. Cd to cloned repository directory.
@@ -51,11 +54,9 @@ Or use with arguments. Check them with `mrp -h`
 - [de-vanced](https://github.com/RookieEnough/De-Vanced)
 - [hoo-dles](https://github.com/hoo-dles/morphe-patches)
 - [patcheddit](https://github.com/wchill/patcheddit)
-- [paresh](https://gitlab.com/Paresh-Maheshwari/paresh-patches)
 - [piko](https://github.com/crimera/piko)
 
 ## License
 
 - [License](LICENSE)
 - Each patches source have their own license
-
