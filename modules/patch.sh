@@ -76,6 +76,7 @@ patchApp() {
             --cursor-off-label \
             --programbox "Patching $APP_NAME $APP_VER" -1 -1
     EXIT_CODE=$?
+    rm -rf "assets/morphe-data"
     tput civis
 
     if [ $EXIT_CODE -eq 3 ]; then
