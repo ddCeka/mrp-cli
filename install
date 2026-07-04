@@ -26,6 +26,26 @@ trap exit_on_signal_SIGTERM SIGTERM
 
 ## Install mrp
 install_mrp() {
+    local BINS
+    echo "    [*] Checking dependencies..."
+
+    BINS=$(ls "$PREFIX/bin")
+    grep -q aapt2 <<< "$BINS" || PKGS+=("aapt2")
+    grep -q java <<< "$BINS" || PKGS+=("openjdk-21")
+    grep -q apkeditor <<< "$BINS" || PKGS+=("apkeditor")
+    grep -q wget <<< "$BINS" || PKGS+=("wget" "libandroid-posix-semaphore")
+    grep -q tput <<< "$BINS" || PKGS+=("ncurses-utils")
+    grep -q dialog <<< "$BINS" || PKGS+=("dialog")
+    grep -q pup <<< "$BINS" || PKGS+=("pup")
+    grep -q jq <<< "$BINS" || PKGS+=("jq")
+    grep -q unzip <<< "$BINS" || PKGS+=("unzip")
+
+    if [ "${#PKGS[@]}" -ne 0 ]; then
+        echo "    [*] Installing dependencies..."
+        pkg update || return 1
+        yes | pkg install "${PKGS[@]}" || return 1
+    fi
+
 	echo "    [*] Installing mrp..."
 	# Delete old files
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
@@ -51,7 +71,7 @@ main() {
 	# Check for previous installation
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
 		{ echo; echo "    [!] mrp is already installed."; }
-		{ read -p "    [?] Do you wanna re-install it? (y/n): "; echo; }
+		{ read -p "    [?] Do you want to re-install it? (y/n): "; echo; }
 		if [[ "$REPLY" =~ ^[y/Y]$ ]]; then
 			install_mrp
 		else
