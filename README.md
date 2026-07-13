@@ -47,14 +47,18 @@ Or use with arguments. Check them with `mrp -h`
 ## Patches sources used in here
 
 - [morphe-patches](https://github.com/MorpheApp/morphe-patches)
-- [anddea](https://github.com/anddea/revanced-patches)
-- [anddea-morphed](https://github.com/wchill/anddea-rvx-morphed)
 - [adobo](https://github.com/jkennethcarino/adobo)
+- [android-patches-xtra](https://github.com/BholeyKaBhakt/android-patches-xtra)
+- [android-tv](https://github.com/ajstrick81/morphe-androidtv-patches)
 - [binarymend](https://github.com/binarymend/morphe-patches)
 - [de-vanced](https://github.com/RookieEnough/De-Vanced)
 - [hoo-dles](https://github.com/hoo-dles/morphe-patches)
+- [hooman](https://github.com/arandomhooman/hoomans-morphe-patches)
+- [lain](https://github.com/kiraio-moe/Lain-Patches)
+- [mix](https://github.com/IMXEren/mix-patches)
 - [patcheddit](https://github.com/wchill/patcheddit)
 - [piko](https://github.com/crimera/piko)
+- [rushi](https://github.com/rushiranpise/morphe-patches)
 
 ## License
 
