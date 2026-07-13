@@ -1,57 +1,9 @@
 [
     {
-        "source": "Anddea",
-        "repository": "anddea/revanced-patches",
-        "api": {
-            "json": "https://raw.githubusercontent.com/anddea/revanced-patches/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "Piko",
-        "repository": "crimera/piko",
-        "api": {
-            "json": "https://raw.githubusercontent.com/crimera/piko/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
         "source": "Morphe",
         "repository": "MorpheApp/morphe-patches",
         "api": {
             "json": "https://raw.githubusercontent.com/MorpheApp/morphe-patches/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "De-Vanced",
-        "repository": "RookieEnough/De-Vanced",
-        "api": {
-            "json": "https://raw.githubusercontent.com/RookieEnough/De-Vanced/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "Anddea-morphed",
-        "repository": "wchill/anddea-rvx-morphed",
-        "api": {
-            "json": "https://raw.githubusercontent.com/wchill/anddea-rvx-morphed/refs/heads/dev/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "Patcheddit",
-        "repository": "wchill/patcheddit",
-        "api": {
-            "json": "https://raw.githubusercontent.com/wchill/patcheddit/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
-        "source": "Hoo-dles",
-        "repository": "hoo-dles/morphe-patches",
-        "api": {
-            "json": "https://raw.githubusercontent.com/hoo-dles/morphe-patches/refs/heads/main/patches-list.json",
             "version": null
         }
     },
@@ -64,10 +16,90 @@
         }
     },
     {
+        "source": "Android-patches-xtra",
+        "repository": "BholeyKaBhakt/android-patches-xtra",
+        "api": {
+            "json": "https://raw.githubusercontent.com/BholeyKaBhakt/android-patches-xtra/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Android-TV",
+        "repository": "ajstrick81/morphe-androidtv-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/ajstrick81/morphe-androidtv-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
         "source": "Binarymend",
         "repository": "binarymend/morphe-patches",
         "api": {
             "json": "https://raw.githubusercontent.com/Binarymend/morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "De-Vanced",
+        "repository": "RookieEnough/De-Vanced",
+        "api": {
+            "json": "https://raw.githubusercontent.com/RookieEnough/De-Vanced/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Hoo-dles",
+        "repository": "hoo-dles/morphe-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/hoo-dles/morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Hooman",
+        "repository": "arandomhooman/hoomans-morphe-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/arandomhooman/hoomans-morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Lain",
+        "repository": "kiraio-moe/Lain-Patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/kiraio-moe/Lain-Patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Mix",
+        "repository": "IMXEren/mix-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/IMXEren/mix-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Patcheddit",
+        "repository": "wchill/patcheddit",
+        "api": {
+            "json": "https://raw.githubusercontent.com/wchill/patcheddit/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Piko",
+        "repository": "crimera/piko",
+        "api": {
+            "json": "https://raw.githubusercontent.com/crimera/piko/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Rushi",
+        "repository": "rushiranpise/morphe-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/rushiranpise/morphe-patches/refs/heads/main/patches-list.json",
             "version": null
         }
     }
