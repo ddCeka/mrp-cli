@@ -48,6 +48,7 @@ installDependencies() {
     echo "Checking dependencies..."
 
     BINS=$(ls "$PREFIX/bin")
+    grep -q aapt2 <<< "$BINS" || PKGS+=("aapt2")
     grep -q java <<< "$BINS" || PKGS+=("openjdk-21")
     grep -q apkeditor <<< "$BINS" || PKGS+=("apkeditor")
     grep -q wget <<< "$BINS" || PKGS+=("wget")
