@@ -14,7 +14,7 @@ fetchAssetsInfo() {
 
         notify info "Fetching Assets Info..."
 
-        if ! "${CURL[@]}" "https://api.github.com/repos/ddCeka/morphe-cli/releases/latest" |
+        if ! "${CURL[@]}" "https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest" |
             jq -r '
                 "CLI_VERSION='\''\(.tag_name)'\''",
                 (
