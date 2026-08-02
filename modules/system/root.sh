@@ -12,7 +12,7 @@ mountApp() {
         notify msg "$APP_NAME Mounted Successfully !!"
     else
         notify msg "Installation Failed !!"
-        termux-open --send "$STORAGE/mount_log.txt"
+        notify msg "Check mount log for more information"
         return 0
     fi
     if [ "$LAUNCH_APP_AFTER_MOUNT" == "on" ]; then
