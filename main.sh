@@ -5,9 +5,13 @@ main() {
     setEnv SOURCE "Morphe" init config/.config
     setEnv LIGHT_THEME "off" init config/.config
     setEnv PREFER_SPLIT_APK "on" init config/.config
+    setEnv LAUNCH_APP_AFTER_MOUNT "off" init config/.config
+    setEnv ALLOW_APP_VERSION_DOWNGRADE "off" init config/.config
     source config/.config
 
     mkdir -p "assets" "apps" "$STORAGE" "$STORAGE/logs" "$STORAGE/patched"
+
+    [ "$ROOT_ACCESS" == true ] && MENU_ENTRY=(7 "Unmount Patched app")
 
     [ "$LIGHT_THEME" == "on" ] && THEME="LIGHT" || THEME="DARK"
     export DIALOGRC="config/.DIALOGRC_$THEME"
@@ -41,11 +45,15 @@ main() {
             6)
                 deleteApps
                 ;;
+            7)
+                unmountApp
+                ;;
         esac
     done
 }
 
 tput civis
+ROOT_ACCESS="$1"
 
 for MODULE in $(find modules -type f -name "*.sh"); do
     source "$MODULE"

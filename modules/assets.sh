@@ -3,7 +3,7 @@
 fetchAssetsInfo() {
     unset CLI_VERSION CLI_URL CLI_SIZE PATCHES_VERSION PATCHES_URL PATCHES_SIZE JSON_URL
     local SOURCE_INFO VERSION PATCHES_API_URL
-
+    source "$SRC/config/.info"
     internet || return 1
 
     if [ "$("${CURL[@]}" "https://api.github.com/rate_limit" | jq -r '.resources.core.remaining')" -gt 5 ]; then
@@ -86,7 +86,7 @@ fetchAssetsInfo() {
 
 fetchAssets() {
     local CTR
-
+    source "$SRC/config/.info"
     if [ -e "assets/.data" ] && [ -e "assets/$SOURCE/.data" ]; then
         source "assets/.data"
         source "assets/$SOURCE/.data"

@@ -2,22 +2,32 @@
 
 SRC="$HOME/.local/mrp"
 
-HELP="
+HELP="mrp
+
 A TUI Wrapper for Morphe CLI
 
 Usage: mrp [OPTION]
 
 Options:
 -h:  Print help statement
+-i:  Disable internet access
+-r:  Enable root access
 -v:  Print current version"
 
-while getopts ":hv" OPT 2> /dev/null; do
+while getopts ":hHiIrRvV" OPT 2> /dev/null; do
     case $OPT in
-        h)
+        h | H | help)
             echo -e "$HELP"
             exit
             ;;
-        v)
+        i | I)
+            INTERNET_ACCESS=false
+            ;;
+        r | R)
+            su -c 'exit' &> /dev/null ;
+            ROOT_ACCESS=true
+            ;;
+        v | V | version)
             if [ -e "$SRC" ]; then
                 source "$SRC/config/.info"
                 echo "$VERSION"
@@ -28,8 +38,8 @@ while getopts ":hv" OPT 2> /dev/null; do
             ;;
         ?)
             echo -e "Invalid option specified: -${OPTARG}"
-            echo -e "$HELP"
-            exit 1
+            echo -e "\n$HELP"
+            exit
             ;;
     esac
 done
@@ -73,9 +83,15 @@ fi
 
 clear
 
+if [ "$ROOT_ACCESS" == true ] ; then
+    ROOT_ACCESS=true
+else
+    ROOT_ACCESS=false
+fi
+
 cd "$SRC" &> /dev/null || terminate
 
-bash main.sh
+bash main.sh "$ROOT_ACCESS"
 EXIT_CODE=$?
 
 exit "$EXIT_CODE"
