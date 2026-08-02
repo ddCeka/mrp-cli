@@ -88,6 +88,15 @@ importApp() {
     selectFile || return 1
     extractMeta || return 1
     APP_VER="${SELECTED_VERSION// /-}"
+    if [ "$ROOT_ACCESS" == true ]; then
+        getInstalledVersion || return 1
+    fi
+    if [ "$ALLOW_APP_VERSION_DOWNGRADE" == "off" ] &&
+        jq -e '.[0] > .[1]' <<< "[\"${INSTALLED_VERSION:-0}\", \"$SELECTED_VERSION\"]" \
+            &> /dev/null; then
+        notify msg "The selected version $SELECTED_VERSION is lower then version $INSTALLED_VERSION installed on your device.\nPlease Select a higher version !!"
+        return 1
+    fi
     if ! "${DIALOG[@]}" \
         --title '| Proceed |' \
         --yes-label 'Import' \

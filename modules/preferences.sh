@@ -3,8 +3,10 @@
 configure() {
     local CONFIG_OPTS UPDATED_CONFIG THEME
     CONFIG_OPTS=(
-        "LIGHT_THEME" "$LIGHT_THEME"
-        "PREFER_SPLIT_APK" "$PREFER_SPLIT_APK"
+        "LIGHT_THEME" "Light Theme" "$LIGHT_THEME"
+        "PREFER_SPLIT_APK" "Prefer Split APK" "$PREFER_SPLIT_APK"
+        "LAUNCH_APP_AFTER_MOUNT" "Launch App After Mount" "$LAUNCH_APP_AFTER_MOUNT"
+        "ALLOW_APP_VERSION_DOWNGRADE" "Allow App Version Downgrade" "$ALLOW_APP_VERSION_DOWNGRADE"
     )
 
     readarray -t UPDATED_CONFIG < <(

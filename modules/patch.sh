@@ -62,7 +62,7 @@ patchApp() {
         '
     )
 
-    echo -e "App: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "$STORAGE/logs/patch_log.txt"
+    echo -e "Root Access: $ROOT_ACCESS\nApp: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "$STORAGE/logs/patch_log.txt"
 
     java -jar "$CLI_FILE" patch \
         --continue-on-error --force --exclusive -p "$PATCHES_FILE" \

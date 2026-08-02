@@ -25,7 +25,10 @@ antisplitApp() {
         notify msg "Unable to run merge splits!!\nApkEditor is not working properly."
         return 1
     fi
-    rm "apps/$APP_NAME/$APP_VER.apkm" &> /dev/null
+
+    if [ "$ROOT_ACCESS" == false ]; then
+        rm -rf "apps/$APP_NAME/$APP_VER.apkm"
+    fi
 
     setEnv "APP_SIZE" "$(stat -c %s "apps/$APP_NAME/$APP_VER.apk")" update "apps/$APP_NAME/.data"
 }
