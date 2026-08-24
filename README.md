@@ -56,7 +56,7 @@ Or use with arguments. Check them with `mrp -h`
 - [hooman](https://github.com/arandomhooman/hoomans-morphe-patches)
 - [lain](https://github.com/kiraio-moe/Lain-Patches)
 - [mix](https://github.com/IMXEren/mix-patches)
-- [patcheddit](https://github.com/wchill/patcheddit)
+- [patcheddit](https://github.com/KingOfPoptart/patcheddit)
 - [piko](https://github.com/crimera/piko)
 - [rushi](https://github.com/rushiranpise/morphe-patches)
 
