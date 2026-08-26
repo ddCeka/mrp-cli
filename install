@@ -26,19 +26,17 @@ trap exit_on_signal_SIGTERM SIGTERM
 
 ## Install mrp
 install_mrp() {
-    local BINS
     echo "    [*] Checking dependencies..."
 
-    BINS=$(ls "$PREFIX/bin")
-    grep -q aapt2 <<< "$BINS" || PKGS+=("aapt2")
-    grep -q java <<< "$BINS" || PKGS+=("openjdk-21")
-    grep -q apkeditor <<< "$BINS" || PKGS+=("apkeditor")
-    grep -q wget <<< "$BINS" || PKGS+=("wget")
-    grep -q tput <<< "$BINS" || PKGS+=("ncurses-utils")
-    grep -q dialog <<< "$BINS" || PKGS+=("dialog")
-    grep -q pup <<< "$BINS" || PKGS+=("pup")
-    grep -q jq <<< "$BINS" || PKGS+=("jq")
-    grep -q unzip <<< "$BINS" || PKGS+=("unzip")
+    command -v aapt2 &> /dev/null || PKGS+=("aapt2")
+    command -v java &> /dev/null || PKGS+=("openjdk-21")
+    command -v apkeditor &> /dev/null || PKGS+=("apkeditor")
+    command -v wget &> /dev/null || PKGS+=("wget")
+    command -v tput &> /dev/null || PKGS+=("ncurses-utils")
+    command -v dialog &> /dev/null || PKGS+=("dialog")
+    command -v pup &> /dev/null || PKGS+=("pup")
+    command -v jq &> /dev/null || PKGS+=("jq")
+    command -v unzip &> /dev/null || PKGS+=("unzip")
 
     if [ "${#PKGS[@]}" -ne 0 ]; then
         echo "    [*] Installing dependencies..."
