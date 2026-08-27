@@ -14,7 +14,7 @@ Options:
 -r:  Enable root access
 -v:  Print current version"
 
-while getopts ":hHiIrRvV" OPT 2> /dev/null; do
+while getopts ":hHiIrRvV:help:version" OPT 2> /dev/null; do
     case $OPT in
         h | H | help)
             echo -e "$HELP"
@@ -54,21 +54,20 @@ terminate() {
 trap terminate SIGTERM SIGINT SIGABRT
 
 installDependencies() {
-    local BINS BIN
-    echo "Checking dependencies..."
+    echo "    [*] Checking dependencies..."
 
-    BINS=$(ls "$PREFIX/bin")
-    grep -q aapt2 <<< "$BINS" || PKGS+=("aapt2")
-    grep -q java <<< "$BINS" || PKGS+=("openjdk-21")
-    grep -q apkeditor <<< "$BINS" || PKGS+=("apkeditor")
-    grep -q wget <<< "$BINS" || PKGS+=("wget")
-    grep -q tput <<< "$BINS" || PKGS+=("ncurses-utils")
-    grep -q dialog <<< "$BINS" || PKGS+=("dialog")
-    grep -q pup <<< "$BINS" || PKGS+=("pup")
-    grep -q jq <<< "$BINS" || PKGS+=("jq")
-    grep -q unzip <<< "$BINS" || PKGS+=("unzip")
+    command -v aapt2 &> /dev/null || PKGS+=("aapt2")
+    command -v java &> /dev/null || PKGS+=("openjdk-21")
+    command -v apkeditor &> /dev/null || PKGS+=("apkeditor")
+    command -v wget &> /dev/null || PKGS+=("wget")
+    command -v tput &> /dev/null || PKGS+=("ncurses-utils")
+    command -v dialog &> /dev/null || PKGS+=("dialog")
+    command -v pup &> /dev/null || PKGS+=("pup")
+    command -v jq &> /dev/null || PKGS+=("jq")
+    command -v unzip &> /dev/null || PKGS+=("unzip")
 
     if [ "${#PKGS[@]}" -ne 0 ]; then
+        echo "    [*] Installing dependencies..."
         pkg update || return 1
         yes | pkg install "${PKGS[@]}" || return 1
     fi
