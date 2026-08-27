@@ -48,12 +48,20 @@ install_mrp() {
 	# Delete old files
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
 	    echo "    [*] Deleting files from previous installation..."
-		{ rm -rf $PREFIX/bin/mrp $TERMUX_DIR; echo; }
+		{ rm -rf "$PREFIX"/bin/mrp "$TERMUX_DIR"; echo; }
 	fi
 	# Copying files
 	{ echo "    [*] Copying files in destination directory..."; }
-	{ mkdir -p $TERMUX_DIR; cp -r $DIR/mrp $PREFIX/bin; cp -r $DIR/. $TERMUX_DIR; }
-	chmod +x $PREFIX/bin/mrp
+	{ mkdir -p "$TERMUX_DIR"; cp -r "$DIR"/mrp "$PREFIX"/bin; cp -r "$DIR"/. "$TERMUX_DIR"; }
+	# Permission and clean up unneeded stuff
+	chmod +x "$PREFIX"/bin/mrp
+	if [[ -d $TERMUX_DIR/.git ]]; then
+	    rm -rf "$TERMUX_DIR"/.git "$TERMUX_DIR"/.shellcheckrc "$TERMUX_DIR"/install \
+	       "$TERMUX_DIR"/LICENSE "$TERMUX_DIR"/mrp "$TERMUX_DIR"/README.md
+	else
+	    rm -rf "$TERMUX_DIR"/.shellcheckrc "$TERMUX_DIR"/install \
+	       "$TERMUX_DIR"/LICENSE "$TERMUX_DIR"/mrp "$TERMUX_DIR"/README.md
+	fi
 	# Verify files 
 	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
 		{ echo; echo "    [*] Successfully Installed."; }
