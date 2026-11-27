@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 findPatchedApp() {
-    if [ -e "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]; then
+    if [[ -e "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]]; then
         "${DIALOG[@]}" \
             --title '| Patched apk found |' \
             --defaultno \
@@ -12,23 +12,24 @@ findPatchedApp() {
             --yesno "Current directory already contains Patched $APP_NAME version $APP_VER.\n\n\nDo you want to patch $APP_NAME again?" -1 -1
         case "$?" in
             0)
-                rm "apps/$APP_NAME/$APP_VER-$SOURCE.apk"
+                rm -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk"
                 ;;
             1)
                 TASK="INSTALL_APP"
                 return 1
                 ;;
-            2)
+            *)
                 return 1
                 ;;
         esac
-    else
-        return 0
     fi
+    return 0
 }
 
 patchApp() {
-    if [ ! -e "apps/$APP_NAME/$APP_VER.apk" ]; then
+    local ARGUMENTS=() EXIT_CODE
+
+    if [[ ! -e "apps/$APP_NAME/$APP_VER.apk" ]]; then
         notify msg "Apk not found !!\nTry importing Apk from Storage."
         return 1
     fi
@@ -44,17 +45,8 @@ patchApp() {
             $PATCH_NAME,
             (
                 $OPTIONS[] |
-                if .patchName == $PATCH_NAME then
-                    "-O=" +
-                    .key + "=" +
-                    (
-                        .value |
-                        if . != null then
-                            . | tostring
-                        else
-                            empty
-                        end
-                    )
+                if .patchName == $PATCH_NAME and .value != null then
+                    "-O=" + .key + "=" + (.value | tostring)
                 else
                     empty
                 end
@@ -62,29 +54,30 @@ patchApp() {
         '
     )
 
-    echo -e "Root Access: $ROOT_ACCESS\nApp: $APP_NAME v$APP_VER\nArchitecture: $ARCH\nCLI: $CLI_FILE\nPatches: $PATCHES_FILE\nArguments: ${ARGUMENTS[*]}\n\nLogs:\n" > "$STORAGE/logs/patch_log.txt"
+    mkdir -p "$STORAGE/logs"
+    {
+        printf 'Root Access: %s\nApp: %s v%s\nArchitecture: %s\nCLI: %s\nPatches: %s\nArguments: %s\n\nLogs:\n' \
+            "$ROOT_ACCESS" "$APP_NAME" "$APP_VER" "$ARCH" "$CLI_FILE" "$PATCHES_FILE" "${ARGUMENTS[*]}"
+    } > "$STORAGE/logs/patch_log.txt"
 
     java -jar "$CLI_FILE" patch \
         --continue-on-error --force --exclusive -p "$PATCHES_FILE" \
         --out="apps/$APP_NAME/$APP_VER-$SOURCE.apk" \
         "${ARGUMENTS[@]}" \
         --keystore="$STORAGE/morphe.keystore" \
-        "apps/$APP_NAME/$APP_VER.apk" |&
+        "apps/$APP_NAME/$APP_VER.apk" 2>&1 |
         tee -a "$STORAGE/logs/patch_log.txt" |
         "${DIALOG[@]}" \
             --ok-label 'Continue' \
             --cursor-off-label \
             --programbox "Patching $APP_NAME $APP_VER" -1 -1
-    EXIT_CODE=$?
+
+    EXIT_CODE=${PIPESTATUS[0]}
     rm -rf "assets/morphe-data"
     tput civis
 
-    if [ $EXIT_CODE -eq 3 ]; then
-        notify msg "Something went wrong !!\nCheck the logs."
-    fi
-
-    if [ ! -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]; then
-        notify msg "Patching failed !!\nInstallation Aborted."
+    if [[ $EXIT_CODE -ne 0 ]] || [[ ! -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]]; then
+        notify msg "Patching failed (exit code: $EXIT_CODE) !!\nCheck $STORAGE/logs/patch_log.txt"
         return 1
     fi
 }

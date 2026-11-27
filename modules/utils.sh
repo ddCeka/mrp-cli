@@ -1,26 +1,27 @@
 #!/usr/bin/bash
 
 SRC="$HOME/.local/mrp"
+# shellcheck source=/dev/null
 source "$SRC/config/.info"
 
 terminate() {
-    killall -9 java &> /dev/null
-    killall -9 dialog &> /dev/null
-    killall -9 WGET &> /dev/null
-    rm -rf -- $SRC/assets/morphe-data
+    killall -9 java dialog wget curl &> /dev/null
+    [[ -n "$SRC" ]] && rm -rf -- "$SRC/assets/morphe-data"
     tput cnorm
     clear
     exit "${1:-0}"
 }
 
 setEnv() {
-    if [ ! -f "$4" ]; then
-        : > "$4"
-    fi
-    if ! grep -q "${1}=" "$4"; then
-        echo "$1='$2'" >> "$4"
-    elif [ "$3" == "update" ]; then
-        sed -i "s|^$1=.*|$1='${2//&/\\&}'|" "$4"
+    local KEY="$1" VALUE="$2" MODE="$3" FILE="$4"
+    [[ -f "$FILE" ]] || : > "$FILE"
+
+    if ! grep -q "^${KEY}=" "$FILE"; then
+        printf '%s=%q\n' "$KEY" "$VALUE" >> "$FILE"
+    elif [[ "$MODE" == "update" ]]; then
+        local ESCAPED
+        printf -v ESCAPED '%q' "$VALUE"
+        sed -i "s|^${KEY}=.*|${KEY}=${ESCAPED//&/\\&}|" "$FILE"
     fi
 }
 
@@ -29,6 +30,10 @@ notify() {
 }
 
 internet() {
+    if [[ "${INTERNET_ACCESS:-true}" == false ]]; then
+        notify msg "Offline mode is enabled (-i).\n\nRestart without -i to use network features."
+        return 1
+    fi
     if ! ping -c 1 google.com &> /dev/null; then
         notify msg "No Internet Connection available.\n\nConnect to Internet and try again later."
         return 1

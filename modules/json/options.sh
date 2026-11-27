@@ -1,36 +1,29 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 editOptions() {
-    local OPTIONS_JSON OPTIONS_LIST SELECTED_OPTION CURRENT_VALUE TYPE DESCRIPTION VALUE ALLOWED_VALUES NEW_VALUE EXIT_CODE TEMP_FILE UPDATED_OPTIONS UPDATED_PATCHES
+    local OPTIONS_JSON OPTIONS_LIST SELECTED_OPTION CURRENT_VALUE TYPE DESCRIPTION
+    local VALUES ALLOWED_VALUES NEW_VALUE EXIT_CODE TEMP_FILE UPDATED_OPTIONS UPDATED_PATCHES
 
     OPTIONS_JSON=$(
         jq -nc \
             --arg PKG_NAME "$PKG_NAME" \
             --argjson ENABLED_PATCHES "$ENABLED_PATCHES" '
-            $ENABLED_PATCHES[] | select(.pkgName == $PKG_NAME) | .options
+            ($ENABLED_PATCHES[] | select(.pkgName == $PKG_NAME) | .options) // []
         '
     )
 
-    [ "$OPTIONS_JSON" == '[]' ] && return
+    [[ "$OPTIONS_JSON" == '[]' ]] && return 0
 
     readarray -t OPTIONS_LIST < <(
         jq -r '
             .[] |
-            (
-                {
-                    "key": .key,
-                    "patchName": .patchName
-                } |
-                tostring
-            ),
+            ({ "key": .key, "patchName": .patchName } | tostring),
             .title
         ' <<< "$OPTIONS_JSON"
     )
+
     while true; do
-
-        unset EXIT_CODE
-
-        SELECTED_OPTION="$(
+        SELECTED_OPTION=$(
             "${DIALOG[@]}" \
                 --title '| Select Option Key |' \
                 --no-tags \
@@ -40,100 +33,89 @@ editOptions() {
                 --help-label 'Back' \
                 --default-item "$SELECTED_OPTION" \
                 --menu "$NAVIGATION_HINT" -1 -1 0 \
-                "${OPTIONS_LIST[@]}" 2>&1 > /dev/tty
-        )"
-        case "$?" in
-            1)
-                break
-                ;;
-            2)
+                "${OPTIONS_LIST[@]}" 2>&1 >/dev/tty
+        )
+        EXIT_CODE=$?
+
+        case "$EXIT_CODE" in
+            0) ;;
+            1) break ;;
+            *)
                 TASK="MANAGE_PATCHES"
-                unset OPTIONS_JSON SELECTED_OPTION CURRENT_VALUE NEW_VALUE
                 return 1
                 ;;
         esac
 
+        CURRENT_VALUE=()
         readarray -t CURRENT_VALUE < <(
             jq -r --arg SELECTED_OPTION "$SELECTED_OPTION" '
-                    .[] |
-                    select(
-                        .key as $KEY |
-                        .patchName as $PATCH_NAME |
-                        $SELECTED_OPTION |
-                        fromjson |
-                        .key == $KEY and .patchName == $PATCH_NAME
-                    ) |
-                    .value |
-                    if (. | type) == "array" then
-                        .[]
-                    else
-                        .
-                    end |
-                    if . != null then
-                        .
-                    else
-                        empty
-                    end
-                ' <<< "$OPTIONS_JSON"
+                ($SELECTED_OPTION | fromjson) as $SEL |
+                .[] |
+                select(.key == $SEL.key and .patchName == $SEL.patchName) |
+                .value |
+                if type == "array" then .[]
+                elif . != null then tostring
+                else empty
+                end
+            ' <<< "$OPTIONS_JSON"
         )
 
+        TYPE=""
+        DESCRIPTION=""
+        # shellcheck source=/dev/null
         source <(
-            jq -nrc \
+            jq -r \
                 --arg PKG_NAME "$PKG_NAME" \
                 --arg SELECTED_OPTION "$SELECTED_OPTION" \
-                --arg CURRENT_VALUE "${CURRENT_VALUE[0]}" \
                 --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
-                    $AVAILABLE_PATCHES[] |
-                    select(.pkgName == $PKG_NAME or .pkgName == null) |
-                    .options[] |
-                    select(
-                        .key as $KEY |
-                        .patchName as $PATCH_NAME |
-                        $SELECTED_OPTION |
-                        fromjson |
-                        .key == $KEY and .patchName == $PATCH_NAME
-                    ) |
-                    "TYPE=\(.type)",
-                    "DESCRIPTION=\"\(.description | gsub("\n"; "\\n") | gsub("\""; "\\\""))\"",
-                    "VALUES=(
-                        \(
-                            [
-                                .values |
-                                if (length != 0) then (
-                                    if any(.[]; match(".*?(?= \\()").string == $CURRENT_VALUE) then
-                                    (
-                                        .[] |
-                                        if match(".*?(?= \\()").string == $CURRENT_VALUE then
-                                            ., "on"
-                                        else
-                                            ., "off"
-                                        end
-                                    ) else (
-                                        (.[] | ., "off"), "\($CURRENT_VALUE) (Custom)", "on"
-                                    ) end
-                                ) else
-                                    empty
-                                end
-                            ] |
-                            map("\"\(.)\"") |
-                            join(" ")
-                        )
-                    )"
+                ($SELECTED_OPTION | fromjson) as $SEL |
+                $AVAILABLE_PATCHES[] |
+                select(.pkgName == $PKG_NAME or .pkgName == null) |
+                .options[] |
+                select(.key == $SEL.key and .patchName == $SEL.patchName) |
+                "TYPE=\(.type | @sh)",
+                "DESCRIPTION=\(.description // "No description available." | @sh)"
+            '
+        )
+
+        VALUES=()
+        readarray -t VALUES < <(
+            jq -r \
+                --arg PKG_NAME "$PKG_NAME" \
+                --arg SELECTED_OPTION "$SELECTED_OPTION" \
+                --arg CURRENT_VAL "${CURRENT_VALUE[0]:-}" \
+                --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
+                ($SELECTED_OPTION | fromjson) as $SEL |
+                $AVAILABLE_PATCHES[] |
+                select(.pkgName == $PKG_NAME or .pkgName == null) |
+                .options[] |
+                select(.key == $SEL.key and .patchName == $SEL.patchName) |
+                .values // [] |
+                if length == 0 then
+                    empty
+                elif any(.[]; sub(" \\(.*$"; "") == $CURRENT_VAL) then
+                    .[] | ., (if sub(" \\(.*$"; "") == $CURRENT_VAL then "on" else "off" end)
+                else
+                    (.[] | ., "off"),
+                    (if $CURRENT_VAL != "" then ("\($CURRENT_VAL) (Custom)", "on") else empty end)
+                end
             '
         )
 
         while true; do
-            if [ "$TYPE" == "$BOOLEAN" ] || [ "${VALUES[0]}" != "" ]; then
-                if [ "$TYPE" != "$BOOLEAN" ]; then
+            NEW_VALUE=()
+
+            if [[ "$TYPE" == "$BOOLEAN" ]] || (( ${#VALUES[@]} > 0 )); then
+                if [[ "$TYPE" != "$BOOLEAN" ]]; then
                     ALLOWED_VALUES=("${VALUES[@]}" "Custom Value" "off")
+                elif [[ "${CURRENT_VALUE[0]}" == "true" ]]; then
+                    ALLOWED_VALUES=("true" "on" "false" "off")
                 else
-                    if [ "${CURRENT_VALUE[0]}" == "true" ]; then
-                        ALLOWED_VALUES=("true" "on" "false" "off")
-                    else
-                        ALLOWED_VALUES=("true" "off" "false" "on")
-                    fi
+                    ALLOWED_VALUES=("true" "off" "false" "on")
                 fi
-                NEW_VALUE=$(
+
+                local PICKED_VAL
+                PICKED_VAL=$(
                     "${DIALOG[@]}" \
                         --title '| Choose Option Value |' \
                         --no-items \
@@ -142,15 +124,16 @@ editOptions() {
                         --help-button \
                         --help-label 'Description' \
                         --radiolist "$NAVIGATION_HINT\n$SELECTION_HINT" -1 -1 0 \
-                        "${ALLOWED_VALUES[@]}" 2>&1 > /dev/tty
+                        "${ALLOWED_VALUES[@]}" 2>&1 >/dev/tty
                 )
                 EXIT_CODE=$?
-                unset ALLOWED_VALUES
 
                 case "$EXIT_CODE" in
-                    1)
-                        unset NEW_VALUE
-                        break
+                    0)
+                        PICKED_VAL=${PICKED_VAL%% (*}
+                        if [[ "$PICKED_VAL" != "Custom Value" ]]; then
+                            NEW_VALUE=("$PICKED_VAL")
+                        fi
                         ;;
                     2)
                         "${DIALOG[@]}" \
@@ -158,113 +141,110 @@ editOptions() {
                             --msgbox "Value Type : $TYPE\nDescription: $DESCRIPTION" -1 -1
                         continue
                         ;;
-                esac
-                NEW_VALUE=${NEW_VALUE%% (*}
-                if [ "$NEW_VALUE" == "Custom Value" ]; then
-                    unset NEW_VALUE
-                fi
-            fi
-
-            if [ -z "$NEW_VALUE" ]; then
-                tput cnorm
-                if [ "$TYPE" == "$STRINGARRAY" ]; then
-                    TEMP_FILE="$(mktemp)"
-                    printf "%s\n" "${CURRENT_VALUE[@]}" > "$TEMP_FILE"
-                    tput cnorm
-                    NEW_VALUE=$(
-                        "${DIALOG[@]}" \
-                            --title '| Edit Option Value |' \
-                            --help-button \
-                            --help-label "Description" \
-                            --editbox "$TEMP_FILE" -1 -1 \
-                            2>&1 1>&2 1> /dev/tty
-                    )
-                    EXIT_CODE=$?
-                    rm "$TEMP_FILE"
-                    readarray -t NEW_VALUE <<< "$NEW_VALUE"
-                else
-                    NEW_VALUE=$(
-                        "${DIALOG[@]}" \
-                            --title '| Edit Option Value |' \
-                            --help-button \
-                            --help-label \
-                            "Description" \
-                            --inputbox "Enter $TYPE\nLeave empty to set as null" -1 -1 \
-                            "${CURRENT_VALUE[@]}" \
-                            2>&1 1>&2 1> /dev/tty
-                    )
-                    EXIT_CODE=$?
-                fi
-
-                tput civis
-                case "$EXIT_CODE" in
-                    1)
-                        unset NEW_VALUE
+                    *)
                         break
                         ;;
+                esac
+            fi
+
+            if (( ${#NEW_VALUE[@]} == 0 )); then
+                tput cnorm
+                if [[ "$TYPE" == "$STRINGARRAY" ]]; then
+                    TEMP_FILE=$(mktemp)
+                    (( ${#CURRENT_VALUE[@]} > 0 )) && printf '%s\n' "${CURRENT_VALUE[@]}" > "$TEMP_FILE"
+
+                    local RAW_ARRAY
+                    RAW_ARRAY=$(
+                        "${DIALOG[@]}" \
+                            --title '| Edit Option Value |' \
+                            --help-button \
+                            --help-label 'Description' \
+                            --editbox "$TEMP_FILE" -1 -1 \
+                            2>&1 >/dev/tty
+                    )
+                    EXIT_CODE=$?
+                    rm -f "$TEMP_FILE"
+                    [[ -n "$RAW_ARRAY" ]] && readarray -t NEW_VALUE <<< "$RAW_ARRAY"
+                else
+                    local RAW_SINGLE
+                    RAW_SINGLE=$(
+                        "${DIALOG[@]}" \
+                            --title '| Edit Option Value |' \
+                            --help-button \
+                            --help-label 'Description' \
+                            --inputbox "Enter $TYPE\nLeave empty to set as null" -1 -1 \
+                            "${CURRENT_VALUE[*]}" \
+                            2>&1 >/dev/tty
+                    )
+                    EXIT_CODE=$?
+                    [[ -n "$RAW_SINGLE" ]] && NEW_VALUE=("$RAW_SINGLE")
+                fi
+                tput civis
+
+                case "$EXIT_CODE" in
+                    0) ;;
                     2)
                         "${DIALOG[@]}" \
                             --title '| Option Description |' \
                             --msgbox "Value Type : $TYPE\n# Each line represents an individual value.\nDescription: $DESCRIPTION" -1 -1
                         continue
                         ;;
+                    *)
+                        break
+                        ;;
                 esac
             fi
 
-            if [ "${NEW_VALUE[*]}" == "${CURRENT_VALUE[*]}" ]; then
+            if [[ "${NEW_VALUE[*]}" == "${CURRENT_VALUE[*]}" ]] && (( ${#NEW_VALUE[@]} == ${#CURRENT_VALUE[@]} )); then
                 break
             fi
 
-            if [[ $TYPE == "$NUMBER" && ! "${NEW_VALUE[*]}" =~ ^[0-9]+$ ]]; then
-                notify msg "This field should contain only numbers."
+            if [[ "$TYPE" == "$NUMBER" ]] && (( ${#NEW_VALUE[@]} > 0 )) && [[ ! "${NEW_VALUE[0]}" =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; then
+                notify msg "This field must contain a valid number."
                 continue
             fi
 
             if UPDATED_OPTIONS=$(
-                jq -e \
+                jq -ec \
                     --arg SELECTED_OPTION "$SELECTED_OPTION" \
                     --arg TYPE "$TYPE" \
                     --arg STRING "$STRING" \
                     --arg NUMBER "$NUMBER" \
-                    --arg BOOLEAN "$BOOLEAN" '
+                    --arg BOOLEAN "$BOOLEAN" \
+                    --arg STRINGARRAY "$STRINGARRAY" '
+                    ($SELECTED_OPTION | fromjson) as $SEL |
                     map(
-                        .key as $KEY |
-                        .patchName as $PATCH_NAME |
-                        if ($SELECTED_OPTION | fromjson | .key == $KEY and .patchName == $PATCH_NAME) then
+                        if .key == $SEL.key and .patchName == $SEL.patchName then
                             .value |= (
                                 $ARGS.positional |
                                 if length == 0 then
                                     null
-                                elif length == 1 then
-                                    if $TYPE == $BOOLEAN then
-                                        .[0] | toboolean
-                                    elif $TYPE == $NUMBER then
-                                        .[0] | tonumber
-                                    elif $TYPE == $STRING then
-                                        .[0] | tostring
-                                    else
-                                        .
-                                    end
-                                else
+                                elif $TYPE == $STRINGARRAY then
                                     .
+                                elif $TYPE == $BOOLEAN then
+                                    (.[0] | toboolean)
+                                elif $TYPE == $NUMBER then
+                                    (.[0] | tonumber)
+                                else
+                                    (.[0] | tostring)
                                 end
                             )
                         else
                             .
                         end
                     )
-                ' --args "${NEW_VALUE[@]}" <<< "$OPTIONS_JSON" 2> /dev/null
+                ' --args "${NEW_VALUE[@]}" <<< "$OPTIONS_JSON" 2>/dev/null
             ); then
                 OPTIONS_JSON="$UPDATED_OPTIONS"
             fi
             break
         done
-        unset CURRENT_VALUE TYPE DESCRIPTION VALUES ALLOWED_VALUES NEW_VALUE UPDATED_OPTIONS
     done
 
-    UPDATED_PATCHES=$(jq -c \
-        --arg PKG_NAME "$PKG_NAME" \
-        --argjson ENABLED_PATCHES "$ENABLED_PATCHES" '
+    UPDATED_PATCHES=$(
+        jq -c \
+            --arg PKG_NAME "$PKG_NAME" \
+            --argjson ENABLED_PATCHES "$ENABLED_PATCHES" '
             . as $OPTIONS_JSON |
             $ENABLED_PATCHES |
             map(
@@ -274,9 +254,10 @@ editOptions() {
                     .
                 end
             )
-        ' <<< "$OPTIONS_JSON")
+        ' <<< "$OPTIONS_JSON"
+    )
 
-    echo "$UPDATED_PATCHES" > "$STORAGE/logs/$SOURCE-patches.json"
-
+    mkdir -p "$STORAGE/logs"
+    printf '%s\n' "$UPDATED_PATCHES" > "$STORAGE/logs/$SOURCE-patches.json"
     ENABLED_PATCHES="$UPDATED_PATCHES"
 }

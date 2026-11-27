@@ -1,38 +1,41 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-## Directories
+if [[ -z "$PREFIX" || ! -d "$PREFIX" ]]; then
+    printf '    [!] Termux PREFIX is not set.\n\n' >&2
+    exit 1
+fi
+
 TERMUX_DIR="$HOME/.local/mrp"
 
-## Script Termination
-exit_on_signal_SIGINT () {
-    { printf "\n\n%s\n" "    [*] Script interrupted." 2>&1; }
-    exit 0
+exit_on_signal_SIGINT() {
+    printf '\n\n    [*] Script interrupted.\n\n' >&2
+    exit 130
 }
 
-exit_on_signal_SIGTERM () {
-    { printf "\n\n%s\n" "    [*] Script terminated." 2>&1; }
-    exit 0
+exit_on_signal_SIGTERM() {
+    printf '\n\n    [*] Script terminated.\n\n' >&2
+    exit 143
 }
 
 trap exit_on_signal_SIGINT SIGINT
 trap exit_on_signal_SIGTERM SIGTERM
 
-## Check for previous installation
 uninstall_mrp() {
-	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
-		{ echo; echo "    [*] Uninstalling mrp..."; echo; }
-		{ rm -rf $PREFIX/bin/mrp $TERMUX_DIR; }
-		# Verify files
-		if [[ (! -f $PREFIX/bin/mrp) && (! -d $TERMUX_DIR) ]]; then
-			{ echo; echo "    [*] Uninstalled Successfully."; echo; }
-			{ exit 0; }
-		else
-			{ echo "    [!] Error Occured."; echo; exit 1; }
-		fi
-	else
-		{ echo; echo "    [!] Mrp is not installed."; echo; }
-		{ exit 0; }
-	fi
+    if [[ -e "$PREFIX/bin/mrp" || -d "$TERMUX_DIR" ]]; then
+        printf '\n    [*] Uninstalling mrp...\n\n'
+        rm -rf -- "$PREFIX/bin/mrp" "$TERMUX_DIR"
+
+        if [[ ! -e "$PREFIX/bin/mrp" && ! -d "$TERMUX_DIR" ]]; then
+            printf '    [*] Uninstalled Successfully.\n\n'
+            exit 0
+        else
+            printf '    [!] Error occurred while removing files.\n\n' >&2
+            exit 1
+        fi
+    else
+        printf '\n    [!] mrp is not installed.\n\n'
+        exit 0
+    fi
 }
 
 uninstall_mrp

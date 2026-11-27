@@ -1,32 +1,30 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-# To check if Termux is being used
-if [ "$(pgrep -c com.termux)" -eq 0 ]; then
-	echo "please make sure that you are using termux, this script is only made for termux"
-	exit 0
+# Verify Termux environment
+if [[ -z "$PREFIX" || ! -d "$PREFIX" || "$PREFIX" != *com.termux* ]]; then
+    printf 'Please make sure you are using Termux. This script is only made for Termux.\n' >&2
+    exit 1
 fi
 
-## Directories
 TERMUX_DIR="$HOME/.local/mrp"
-DIR="$(pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-## Script Termination
 exit_on_signal_SIGINT() {
-    { printf "\n\n%s\n" "    [*] Script interrupted." 2>&1; echo; }
-    exit 0
+    printf '\n\n    [*] Script interrupted.\n\n' >&2
+    exit 130
 }
 
 exit_on_signal_SIGTERM() {
-    { printf "\n\n%s\n" "    [*] Script terminated." 2>&1; echo; }
-    exit 0
+    printf '\n\n    [*] Script terminated.\n\n' >&2
+    exit 143
 }
 
 trap exit_on_signal_SIGINT SIGINT
 trap exit_on_signal_SIGTERM SIGTERM
 
-## Install mrp
-install_mrp() {
-    echo "    [*] Checking dependencies..."
+installDependencies() {
+    local PKGS=()
+    printf '    [*] Checking dependencies...\n'
 
     command -v aapt2 &> /dev/null || PKGS+=("aapt2")
     command -v java &> /dev/null || PKGS+=("openjdk-21")
@@ -38,54 +36,68 @@ install_mrp() {
     command -v jq &> /dev/null || PKGS+=("jq")
     command -v unzip &> /dev/null || PKGS+=("unzip")
 
-    if [ "${#PKGS[@]}" -ne 0 ]; then
-        echo "    [*] Installing dependencies..."
+    if (( ${#PKGS[@]} > 0 )); then
+        printf '    [*] Installing dependencies...\n'
         pkg update || return 1
         yes | pkg install "${PKGS[@]}" || return 1
     fi
-
-	echo "    [*] Installing mrp..."
-	# Delete old files
-	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
-	    echo "    [*] Deleting files from previous installation..."
-		{ rm -rf "$PREFIX"/bin/mrp "$TERMUX_DIR"; echo; }
-	fi
-	# Copying files
-	{ echo "    [*] Copying files in destination directory..."; }
-	{ mkdir -p "$TERMUX_DIR"; cp -r "$DIR"/mrp "$PREFIX"/bin; cp -r "$DIR"/. "$TERMUX_DIR"; }
-	# Permission and clean up unneeded stuff
-	chmod +x "$PREFIX"/bin/mrp
-	if [[ -d $TERMUX_DIR/.git ]]; then
-	    rm -rf "$TERMUX_DIR"/.git "$TERMUX_DIR"/.shellcheckrc "$TERMUX_DIR"/install \
-	       "$TERMUX_DIR"/LICENSE "$TERMUX_DIR"/mrp "$TERMUX_DIR"/README.md
-	else
-	    rm -rf "$TERMUX_DIR"/.shellcheckrc "$TERMUX_DIR"/install \
-	       "$TERMUX_DIR"/LICENSE "$TERMUX_DIR"/mrp "$TERMUX_DIR"/README.md
-	fi
-	# Verify files 
-	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
-		{ echo; echo "    [*] Successfully Installed."; }
-		{ echo "    [*] type mrp to Run this Program."; echo; }
-		{ exit 0; }
-	else
-		{ echo "    [!] Error Occured."; echo; exit 1; }
-	fi
 }
 
-## Main
+install_mrp() {
+    if ! installDependencies; then
+        printf '    [!] Failed to install dependencies. Check your internet connection.\n\n' >&2
+        exit 1
+    fi
+
+    printf '    [*] Installing mrp...\n'
+
+    if [[ -n "$PREFIX" && -n "$TERMUX_DIR" ]] && [[ -e "$PREFIX/bin/mrp" || -d "$TERMUX_DIR" ]]; then
+        printf '    [*] Deleting files from previous installation...\n\n'
+        rm -rf -- "$PREFIX/bin/mrp" "$TERMUX_DIR"
+    fi
+
+    printf '    [*] Copying files to destination directory...\n'
+    mkdir -p "$PREFIX/bin" "$TERMUX_DIR"
+    if ! cp -f "$DIR/mrp" "$PREFIX/bin/mrp" || ! cp -r "$DIR"/. "$TERMUX_DIR/"; then
+        printf '    [!] Failed to copy installation files.\n\n' >&2
+        exit 1
+    fi
+
+    chmod 0755 "$PREFIX/bin/mrp"
+
+    rm -rf -- \
+        "$TERMUX_DIR/.git" \
+        "$TERMUX_DIR/.shellcheckrc" \
+        "$TERMUX_DIR/install" \
+        "$TERMUX_DIR/uninstall" \
+        "$TERMUX_DIR/LICENSE" \
+        "$TERMUX_DIR/mrp" \
+        "$TERMUX_DIR/README.md"
+
+    if [[ -x "$PREFIX/bin/mrp" && -d "$TERMUX_DIR" ]]; then
+        printf '\n    [*] Successfully Installed.\n'
+        printf '    [*] Type mrp to run this program.\n\n'
+        exit 0
+    else
+        printf '    [!] Installation verification failed.\n\n' >&2
+        exit 1
+    fi
+}
+
 main() {
-	# Check for previous installation
-	if [[ (-f $PREFIX/bin/mrp) && (-d $TERMUX_DIR) ]]; then
-		{ echo; echo "    [!] mrp is already installed."; }
-		{ read -p "    [?] Do you want to re-install it? (y/n): "; echo; }
-		if [[ "$REPLY" =~ ^[y/Y]$ ]]; then
-			install_mrp
-		else
-			{ exit; }
-		fi
-	else
-		{ echo; install_mrp; }
-	fi
+    if [[ -e "$PREFIX/bin/mrp" || -d "$TERMUX_DIR" ]]; then
+        printf '\n    [!] mrp is already installed.\n'
+        read -r -p "    [?] Do you want to re-install it? (y/n): " REPLY
+        printf '\n'
+        if [[ "$REPLY" =~ ^[yY]$ ]]; then
+            install_mrp
+        else
+            exit 0
+        fi
+    else
+        printf '\n'
+        install_mrp
+    fi
 }
 
 main

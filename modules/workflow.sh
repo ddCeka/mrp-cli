@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 initiateWorkflow() {
     TASK="CHOOSE_APP"

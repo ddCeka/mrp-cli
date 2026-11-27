@@ -1,10 +1,12 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 chooseApp() {
     local PREVIOUS_APP SELECTED_APP EXIT_CODE
     fetchAssets || return 1
-    unset PKG_NAME APP_NAME APKMIRROR_APP_NAME
+
     PREVIOUS_APP="$APP_NAME"
+    unset PKG_NAME APP_NAME APKMIRROR_APP_NAME APKMIRROR_APP_URL
+
     SELECTED_APP=$(
         "${DIALOG[@]}" \
             --title '| App Selection Menu |' \
@@ -16,18 +18,20 @@ chooseApp() {
             --default-item "$SELECTED_APP" \
             --menu "$NAVIGATION_HINT" -1 -1 0 \
             "${APPS_LIST[@]}" \
-            2>&1 > /dev/tty
+            2>&1 >/dev/tty
     )
     EXIT_CODE=$?
+
     case "$EXIT_CODE" in
         0)
-            source <(jq -nrc --argjson SELECTED_APP "$SELECTED_APP" '
-            $SELECTED_APP |
-            "PKG_NAME=\(.pkgName)
-            APP_NAME=\(.appName)
-            APKMIRROR_APP_URL=\(.appUrl)
-            APKMIRROR_APP_NAME=\(.apkmirrorAppName)"
-        ')
+            # shellcheck source=/dev/null
+            source <(jq -nr --argjson SELECTED_APP "$SELECTED_APP" '
+                $SELECTED_APP |
+                "PKG_NAME=\(.pkgName | @sh)",
+                "APP_NAME=\(.appName | @sh)",
+                "APKMIRROR_APP_URL=\(.appUrl | @sh)",
+                "APKMIRROR_APP_NAME=\(.apkmirrorAppName | @sh)"
+            ')
             TASK="DOWNLOAD_APP"
             ;;
         1)
@@ -36,9 +40,14 @@ chooseApp() {
         2)
             TASK="IMPORT_APP"
             ;;
+        *)
+            return 1
+            ;;
     esac
-    if [ "$APP_NAME" != "$SELECTED_APP" ]; then
+
+    if [[ "$APP_NAME" != "$PREVIOUS_APP" ]]; then
         unset VERSIONS_LIST PAGES_CACHE
+        declare -gA PAGES_CACHE
         CURRENT_PAGE=1
     fi
 }

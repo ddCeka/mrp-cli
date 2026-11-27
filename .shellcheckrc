@@ -1,1 +1,6 @@
-disable=SC1090,SC1091,SC2011,SC2034,SC2044,SC2153,SC2154,SC2178
+# SC1090: Can't follow non-constant source (dynamic module/config loading)
+# SC1091: Not following sourced file (runtime-generated .data / .config files)
+# SC2034: Variable appears unused (globals exported/shared across modules)
+# SC2154: Variable is referenced but not assigned (globals defined in utils/constants)
+disable=SC1090,SC1091,SC2034,SC2154
+shell=bash

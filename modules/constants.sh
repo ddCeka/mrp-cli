@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 SRC="$HOME/.local/mrp"
 source "$SRC/config/.info"

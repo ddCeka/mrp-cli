@@ -1,13 +1,19 @@
 #!/usr/bin/bash
 
 configure() {
-    local CONFIG_OPTS UPDATED_CONFIG THEME
-    CONFIG_OPTS=(
-        "LIGHT_THEME" "$LIGHT_THEME"
-        "PREFER_SPLIT_APK" "$PREFER_SPLIT_APK"
-        "LAUNCH_APP_AFTER_MOUNT" "$LAUNCH_APP_AFTER_MOUNT"
-        "ALLOW_APP_VERSION_DOWNGRADE" "$ALLOW_APP_VERSION_DOWNGRADE"
+    local CONFIG_KEYS CONFIG_OPTS UPDATED_CONFIG KEY SELECTED STATE THEME EXIT_CODE
+
+    CONFIG_KEYS=(
+        "LIGHT_THEME"
+        "PREFER_SPLIT_APK"
+        "LAUNCH_APP_AFTER_MOUNT"
+        "ALLOW_APP_VERSION_DOWNGRADE"
     )
+
+    CONFIG_OPTS=()
+    for KEY in "${CONFIG_KEYS[@]}"; do
+        CONFIG_OPTS+=("$KEY" "${!KEY:-off}")
+    done
 
     readarray -t UPDATED_CONFIG < <(
         "${DIALOG[@]}" \
@@ -18,17 +24,29 @@ configure() {
             --ok-label 'Save' \
             --checklist "$NAVIGATION_HINT\n$SELECTION_HINT" -1 -1 -1 \
             "${CONFIG_OPTS[@]}" \
-            2>&1 > /dev/tty
+            2>&1 >/dev/tty
     )
+    EXIT_CODE=${PIPESTATUS[0]}
 
-    sed -i "s|='on'|='off'|" config/.config
+    # Do not overwrite config if dialog exited abnormally (e.g., ESC)
+    (( EXIT_CODE != 0 )) && return 0
 
-    for CONFIG_OPT in "${UPDATED_CONFIG[@]}"; do
-        setEnv "$CONFIG_OPT" on update config/.config
+    for KEY in "${CONFIG_KEYS[@]}"; do
+        STATE="off"
+        for SELECTED in "${UPDATED_CONFIG[@]}"; do
+            if [[ "$SELECTED" == "$KEY" ]]; then
+                STATE="on"
+                break
+            fi
+        done
+        setEnv "$KEY" "$STATE" update config/.config
     done
 
+    # shellcheck source=/dev/null
     source config/.config
 
-    [ "$LIGHT_THEME" == "on" ] && THEME="LIGHT" || THEME="DARK"
-    export DIALOGRC="config/.DIALOGRC_$THEME"
+    [[ "$LIGHT_THEME" == "on" ]] && THEME="LIGHT" || THEME="DARK"
+    if [[ -f "config/.DIALOGRC_$THEME" ]]; then
+        export DIALOGRC="config/.DIALOGRC_$THEME"
+    fi
 }

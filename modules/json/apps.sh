@@ -1,87 +1,76 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 fetchAppsInfo() {
-    local RESPONSE_JSON
+    local PAYLOAD PARSED_APPS CURL_EXIT JQ_EXIT f
+    local API_URL="${APKMIRROR_API_URL:-https://www.apkmirror.com/wp-json/apkm/v1/app_exists/}"
+    local AUTH_HEADER="${APKMIRROR_AUTH_HEADER:-Authorization: Basic YXBpLXRvb2xib3gtZm9yLWdvb2dsZS1wbGF5OkNiVVcgQVVMZyBNRVJXIHU4M3IgS0s0SCBEbmJL}"
 
     notify info "Fetching apps info from apkmirror.com..."
 
-    if RESPONSE_JSON=$(
-        "${CURL[@]}" 'https://www.apkmirror.com/wp-json/apkm/v1/app_exists/' \
+    PAYLOAD=$(
+        jq -nc --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
+            {
+                "pnames": [
+                    $AVAILABLE_PATCHES[].pkgName |
+                    select(. != null and . != "")
+                ]
+            }
+        '
+    ) || return 1
+
+    PARSED_APPS=$(
+        "${CURL[@]}" "$API_URL" \
             -A "$USER_AGENT" \
             -H 'Accept: application/json' \
             -H 'Content-Type: application/json' \
-            -H 'Authorization: Basic YXBpLXRvb2xib3gtZm9yLWdvb2dsZS1wbGF5OkNiVVcgQVVMZyBNRVJXIHU4M3IgS0s0SCBEbmJL' \
-            -d "$(jq -nr --argjson AVAILABLE_PATCHES "$AVAILABLE_PATCHES" '
+            -H "$AUTH_HEADER" \
+            -d "$PAYLOAD" |
+            jq -ce '
+                [
+                    .data[]? |
+                    select(.exists == true and .app.name != null and .app.link != null) |
                     {
-                        "pnames": (
-                            $AVAILABLE_PATCHES |
-                            map(
-                                .pkgName |
-                                if . != null then
-                                    .
-                                else
-                                    empty
-                                end
-                            )
+                        "pkgName": .pname,
+                        "appName": (
+                            .app.name |
+                            sub("( -)|( &amp;)|:"; ""; "g") |
+                            sub("[()\\|]"; ""; "g") |
+                            sub(" *[-, ] *"; "-"; "g") |
+                            sub("-Wear-OS|-Android-Automotive"; ""; "g") |
+                            split("-")[:4] |
+                            join("-")
+                        ),
+                        "appUrl": .app.link,
+                        "apkmirrorAppName": (
+                            .app.link |
+                            sub("-wear-os|-android-automotive"; "") |
+                            (capture("/(?<slug>[^/]+)/?$").slug // "")
                         )
                     }
-                ')" |
-            jq -c '
-                reduce .data[] as {
-                    pname: $PKG_NAME,
-                    exists: $EXISTS,
-                    app: {
-                        name: $APP_NAME,
-                        link: $APP_URL
-                    }
-                } (
-                    [];
-                    if $EXISTS then
-                        . += [{
-                            "pkgName": $PKG_NAME,
-                            "appName": $APP_NAME,
-                            "appUrl": $APP_URL
-                        }]
-                    else
-                        .
-                    end
-                )
-            ' 2> /dev/null
-    ); then
-        rm assets/"$SOURCE"/apps-*.json &> /dev/null
+                ] |
+                select(length > 0)
+            ' 2>/dev/null
+    )
+    CURL_EXIT=${PIPESTATUS[0]}
+    JQ_EXIT=${PIPESTATUS[1]}
 
-        echo "$RESPONSE_JSON" |
-            jq -c '
-                reduce .[] as {pkgName: $PKG_NAME, appName: $APP_NAME, appUrl: $APP_URL} (
-                    [];
-                    . += [{
-                        "pkgName": $PKG_NAME,
-                        "appName": (
-                                $APP_NAME |
-                                sub("( -)|( &amp;)|:"; ""; "g") |
-                                sub("[()\\|]"; ""; "g") |
-                                sub(" *[-, ] *"; "-"; "g") |
-                                sub("-Wear-OS|-Android-Automotive"; ""; "g")
-                            ) |
-                            split("-")[:4] |
-                            join("-"),
-                        "appUrl": $APP_URL,
-                        "apkmirrorAppName": (
-                                $APP_URL |
-                                sub("-wear-os|-android-automotive"; "") |
-                                match("(?<=\\/)(((?!\\/).)*)(?=\\/$)").string
-                            ),
-                    }]
-                )
-            ' > "assets/$SOURCE/apps-$PATCHES_VERSION.json" \
-                2> /dev/null
-    else
-        if [ -n "$TASK" ]; then
-            "${DIALOG[@]}" --extra-button --extra-label "Import" --msgbox "API request failed for apkmirror.com.\nTry again later..." -1 -1
-            [ $? -eq 3 ] && TASK="IMPORT_APP"
-        else
-            notify msg "API request failed for apkmirror.com.\nTry again later..."
-        fi
-        return 1
+    if (( CURL_EXIT == 0 && JQ_EXIT == 0 )) && [[ -n "$PARSED_APPS" ]]; then
+        mkdir -p "assets/$SOURCE"
+        for f in "assets/$SOURCE"/apps-*.json; do
+            [[ -e "$f" ]] && rm -f "$f"
+        done
+        printf '%s\n' "$PARSED_APPS" > "assets/$SOURCE/apps-$PATCHES_VERSION.json"
+        return 0
     fi
+
+    if [[ -n "$TASK" ]]; then
+        "${DIALOG[@]}" \
+            --extra-button \
+            --extra-label "Import" \
+            --msgbox "API request failed for apkmirror.com.\nTry again later..." -1 -1
+        [[ $? -eq 3 ]] && TASK="IMPORT_APP"
+    else
+        notify msg "API request failed for apkmirror.com.\nTry again later..."
+    fi
+    return 1
 }

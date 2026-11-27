@@ -1,34 +1,52 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 antisplitApp() {
-    local APP_DIR LOCALE
+    local APP_DIR="apps/$APP_NAME/$APP_VER"
+    local BUNDLE_FILE="apps/$APP_NAME/$APP_VER.apkm"
+    local MERGED_APK="apps/$APP_NAME/$APP_VER.apk"
+    local RAW_LOCALE LOCALE MERGED_SIZE
 
-    notify info "Please Wait !!\nReducing app size..."
+    notify info "Please Wait !!\nMerging split APKs..."
 
-    APP_DIR="apps/$APP_NAME/$APP_VER"
-    
-    if [ ! -e "$APP_DIR" ]; then
-        LOCALE=$(getprop persist.sys.locale | sed 's/-.*//g')
+    if [[ ! -d "$APP_DIR" ]]; then
+        if [[ ! -f "$BUNDLE_FILE" ]]; then
+            notify msg "Split APK bundle not found:\n$BUNDLE_FILE"
+            return 1
+        fi
+
+        RAW_LOCALE=$(getprop persist.sys.locale)
+        [[ -z "$RAW_LOCALE" ]] && RAW_LOCALE=$(getprop ro.product.locale)
+        LOCALE="${RAW_LOCALE%%-*}"
+        [[ -z "$LOCALE" ]] && LOCALE="en"
+
+        mkdir -p "$APP_DIR"
         unzip -qqo \
-            "apps/$APP_NAME/$APP_VER.apkm" \
+            "$BUNDLE_FILE" \
             "base.apk" \
             "split_config.${ARCH//-/_}.apk" \
             "split_config.${LOCALE}.apk" \
-            split_config.*dpi.apk \
-            -d "$APP_DIR" 2> /dev/null
+            "split_config."*dpi.apk \
+            -d "$APP_DIR" 2>/dev/null
+
+        if [[ ! -f "$APP_DIR/base.apk" ]]; then
+            rm -rf "$APP_DIR"
+            notify msg "Failed to extract base.apk from bundle.\nThe APKM file may be corrupted."
+            return 1
+        fi
     fi
 
-    apkeditor m -i "$APP_DIR" -o "apps/$APP_NAME/$APP_VER.apk" &> /dev/null
-
-    if [ ! -e "apps/$APP_NAME/$APP_VER.apk" ]; then
-        rm -rf "$APP_DIR" &> /dev/null
-        notify msg "Unable to run merge splits!!\nApkEditor is not working properly."
+    if ! apkeditor m -i "$APP_DIR" -o "$MERGED_APK" &> /dev/null || [[ ! -s "$MERGED_APK" ]]; then
+        rm -rf "$APP_DIR" "$MERGED_APK"
+        notify msg "Unable to merge split APKs!!\nApkEditor failed or is not working properly."
         return 1
     fi
 
-    if [ "$ROOT_ACCESS" == false ]; then
-        rm -rf "apps/$APP_NAME/$APP_VER.apkm"
+    rm -rf "$APP_DIR"
+
+    if [[ "$ROOT_ACCESS" != true ]]; then
+        rm -f "$BUNDLE_FILE"
     fi
 
-    setEnv "APP_SIZE" "$(stat -c %s "apps/$APP_NAME/$APP_VER.apk")" update "apps/$APP_NAME/.data"
+    MERGED_SIZE=$(stat -c %s "$MERGED_APK" 2>/dev/null || echo 0)
+    setEnv "APP_SIZE" "$MERGED_SIZE" update "apps/$APP_NAME/.data"
 }

@@ -1,26 +1,26 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 scrapeAppInfo() {
-    PAGE1=$(
-        "${CURL[@]}" \
-            -A "$USER_AGENT" \
-            "$APP_DL_URL"
-    )
+    local PAGE1 CANONICAL_URL URL1 PAGE2 URL2 URL3 VARIANT_INFO=() DL_URLS=()
+
+    PAGE1=$("${CURL[@]}" -A "$USER_AGENT" "$APP_DL_URL")
     unset APP_DL_URL
 
-    CANONICAL_URL=$(pup -p --charset utf-8 'link[rel="canonical"] attr{href}' <<< " $PAGE1" 2> /dev/null)
+    [[ -z "$PAGE1" ]] && { echo 2 >&2; exit 1; }
+
+    CANONICAL_URL=$(pup -p --charset utf-8 'link[rel="canonical"] attr{href}' <<< "$PAGE1" 2>/dev/null)
 
     if grep -q "apk-download" <<< "$CANONICAL_URL"; then
-        URL1="${CANONICAL_URL/"https://www.apkmirror.com/"//}"
+        URL1="${CANONICAL_URL#https://www.apkmirror.com}"
     else
-        if [ "$PREFER_SPLIT_APK" == "on" ]; then
+        if [[ "$PREFER_SPLIT_APK" == "on" ]]; then
             APP_FORMAT="BUNDLE"
         else
             APP_FORMAT="APK"
         fi
 
         readarray -t VARIANT_INFO < <(
-            pup -p --charset utf-8 'div.variants-table json{}' <<< "$PAGE1" |
+            pup -p --charset utf-8 'div.variants-table json{}' <<< "$PAGE1" 2>/dev/null |
                 jq -r \
                     --arg ARCH "$ARCH" \
                     --arg DPI "$DPI" \
@@ -45,24 +45,18 @@ scrapeAppInfo() {
                     if length != 0 then
                         [
                             if any(.[]; .[1].text == $APP_FORMAT) then
-                                .[] |
-                                if (.[1].text == $APP_FORMAT) then
-                                    [.[1].text, .[0].href]
-                                else
-                                    empty
-                                end
+                                .[] | select(.[1].text == $APP_FORMAT) | [.[1].text, .[0].href]
                             else
-                                .[] | 
-                                [.[1].text, .[0].href]
+                                .[] | [.[1].text, .[0].href]
                             end
                         ][-1][]
                     else
                         empty
                     end
-                '
+                ' 2>/dev/null
         )
 
-        [ "${#VARIANT_INFO[@]}" -eq 0 ] && echo 1 >&2 && exit
+        (( ${#VARIANT_INFO[@]} < 2 )) && { echo 1 >&2; exit 1; }
 
         APP_FORMAT="${VARIANT_INFO[0]}"
         URL1="${VARIANT_INFO[1]}"
@@ -70,86 +64,120 @@ scrapeAppInfo() {
     echo 33
 
     PAGE2=$("${CURL[@]}" -A "$USER_AGENT" "https://www.apkmirror.com$URL1")
-    readarray -t DL_URLS < <(pup -p --charset utf-8 'a.downloadButton attr{href}' <<< "$PAGE2" 2> /dev/null)
+    readarray -t DL_URLS < <(pup -p --charset utf-8 'a.downloadButton attr{href}' <<< "$PAGE2" 2>/dev/null)
 
-    if [ "$APP_FORMAT" == "APK" ]; then
+    if [[ "$APP_FORMAT" == "APK" ]]; then
         URL2="${DL_URLS[0]}"
     else
         URL2="${DL_URLS[-1]}"
     fi
 
-    APP_SIZE=$(pup -p --charset utf-8 ':parent-of(:parent-of(svg[alt="APK file size"])) div text{}' <<< "$PAGE2" 2> /dev/null | sed -n 's/.*(//;s/ bytes.*//;s/,//gp' 2> /dev/null)
-    [ "$URL2" == "" ] && echo 2 >&2 && exit
+    APP_SIZE=$(
+        pup -p --charset utf-8 ':parent-of(:parent-of(svg[alt="APK file size"])) div text{}' <<< "$PAGE2" 2>/dev/null |
+            sed -n 's/.*(//;s/ bytes.*//;s/,//gp' | head -n 1
+    )
+    [[ -z "$URL2" ]] && { echo 2 >&2; exit 1; }
     echo 66
 
-    URL3=$("${CURL[@]}" -A "$USER_AGENT" "https://www.apkmirror.com$URL2" | pup -p --charset UTF-8 'a:contains("here") attr{href}' 2> /dev/null | head -n 1)
-    [ "$URL3" == "" ] && echo 2 >&2 && exit
+    URL3=$(
+        "${CURL[@]}" -A "$USER_AGENT" "https://www.apkmirror.com$URL2" |
+            pup -p --charset UTF-8 'a:contains("here") attr{href}' 2>/dev/null | head -n 1
+    )
+    [[ -z "$URL3" ]] && { echo 2 >&2; exit 1; }
 
     APP_URL="https://www.apkmirror.com$URL3"
     setEnv APP_FORMAT "$APP_FORMAT" update "apps/$APP_NAME/.data"
-    setEnv APP_SIZE "$APP_SIZE" update "apps/$APP_NAME/.data"
+    setEnv APP_SIZE "${APP_SIZE:-0}" update "apps/$APP_NAME/.data"
     setEnv APP_URL "$APP_URL" update "apps/$APP_NAME/.data"
     echo 100
 }
 
 fetchDownloadURL() {
-    local EXIT_CODE
+    local EXIT_CODE DATA_MTIME NOW
 
     internet || return 1
-
     mkdir -p "apps/$APP_NAME"
-    if [ $((($(date +%s) - $(stat -c %Y "apps/$APP_NAME/.data" 2> /dev/null || echo 0)) / 60)) -le 5 ]; then
-        if [ "$APP_FORMAT" == "BUNDLE" ]; then
-            export APP_EXT="apkm"
+
+    NOW=$(date +%s)
+    DATA_MTIME=$(stat -c %Y "apps/$APP_NAME/.data" 2>/dev/null || echo 0)
+
+    if [[ -n "$APP_URL" ]] && (( (NOW - DATA_MTIME) <= 300 )); then
+        if [[ "$APP_FORMAT" == "BUNDLE" ]]; then
+            APP_EXT="apkm"
         else
-            export APP_EXT="apk"
+            APP_EXT="apk"
         fi
         return 0
     fi
 
+    rm -f "apps/$APP_NAME/.data"
+
     EXIT_CODE=$(
         {
             scrapeAppInfo 2>&3 |
-                "${DIALOG[@]}" --gauge "App    : $APP_NAME\nVersion: $APP_VER\n\nScraping Download Link..." -1 -1 0 2>&1 > /dev/tty
+                "${DIALOG[@]}" --gauge "App    : $APP_NAME\nVersion: $APP_VER\n\nScraping Download Link..." -1 -1 0 2>&1 >/dev/tty
         } 3>&1
     )
-    if [ $(($(date +%s) - $(stat -c %Y "apps/$APP_NAME/.data" 2> /dev/null || echo 0))) -le 5 ]; then
-        source "apps/$APP_NAME/.data"
-        if [ "$APP_FORMAT" == "BUNDLE" ]; then
-            export APP_EXT="apkm"
-        else
-            export APP_EXT="apk"
-        fi
-    else
-        case $EXIT_CODE in
-            1)
-                notify msg "No apk or bundle found matching device architecture. Please select a different version."
-                ;;
-            2)
-                notify msg "Unable to fetch link !!\nEither there is some problem with your internet connection or blocked by cloudflare protection. Disable VPN or Change your network."
-                ;;
-        esac
-        return 1
-    fi
     tput civis
+
+    if [[ -s "apps/$APP_NAME/.data" ]]; then
+        # shellcheck source=/dev/null
+        source "apps/$APP_NAME/.data"
+        if [[ -n "$APP_URL" ]]; then
+            if [[ "$APP_FORMAT" == "BUNDLE" ]]; then
+                APP_EXT="apkm"
+            else
+                APP_EXT="apk"
+            fi
+            return 0
+        fi
+    fi
+
+    case "$EXIT_CODE" in
+        1)
+            notify msg "No apk or bundle found matching device architecture ($ARCH). Please select a different version."
+            ;;
+        *)
+            notify msg "Unable to fetch link !!\nCheck your internet connection or Cloudflare protection. Disable VPN or change your network."
+            ;;
+    esac
+    return 1
 }
 
 downloadAppFile() {
-    "${WGET[@]}" "$APP_URL" -O "apps/$APP_NAME/$APP_VER.$APP_EXT" |&
-        stdbuf -o0 cut -b 63-65 |
-        stdbuf -o0 grep '[0-9]' |
+    local OUT_FILE="apps/$APP_NAME/$APP_VER.$APP_EXT"
+    local CUR_SIZE INITIAL_PCT=0 SIZE_LABEL="Unknown"
+
+    if [[ "$APP_SIZE" =~ ^[1-9][0-9]*$ ]]; then
+        CUR_SIZE=$(stat -c %s "$OUT_FILE" 2>/dev/null || echo 0)
+        INITIAL_PCT=$(( (CUR_SIZE * 100) / APP_SIZE ))
+        SIZE_LABEL=$(numfmt --to=iec --format="%0.1f" "$APP_SIZE")
+    fi
+
+    "${WGET[@]}" "$APP_URL" -O "$OUT_FILE" 2>&1 |
+        stdbuf -o0 grep -oE '[0-9]+%' |
+        stdbuf -o0 tr -d '%' |
         "${DIALOG[@]}" \
-            --gauge "File: $APP_NAME-$APP_VER.$APP_EXT\nSize: $(numfmt --to=iec --format="%0.1f" "$APP_SIZE")\n\nDownloading..." -1 -1 \
-            "$(($(($(stat -c %s "apps/$APP_NAME/$APP_VER.$APP_EXT" || echo 0) * 100)) / APP_SIZE))"
+            --gauge "File: $APP_NAME-$APP_VER.$APP_EXT\nSize: $SIZE_LABEL\n\nDownloading..." -1 -1 \
+            "$INITIAL_PCT"
     tput civis
-    if [ "$APP_SIZE" != "$(stat -c %s "apps/$APP_NAME/$APP_VER.$APP_EXT" || echo 0)" ]; then
-        notify msg "Unable to complete download. Please Check your internet connection and Retry."
+
+    CUR_SIZE=$(stat -c %s "$OUT_FILE" 2>/dev/null || echo 0)
+    if [[ "$APP_SIZE" =~ ^[1-9][0-9]*$ ]]; then
+        if (( CUR_SIZE != APP_SIZE )); then
+            notify msg "Unable to complete download.\nPlease check your internet connection and retry."
+            return 1
+        fi
+    elif (( CUR_SIZE == 0 )); then
+        rm -f "$OUT_FILE"
+        notify msg "Downloaded file is empty.\nPlease check your internet connection and retry."
         return 1
     fi
 }
 
 downloadApp() {
-    local APP_FORMAT APP_EXT APP_SIZE APP_URL
+    local APP_FORMAT="" APP_EXT="" APP_SIZE=0 APP_URL="" EXISTING_SIZE
+
     if ! chooseVersion; then
         TASK="CHOOSE_APP"
         return 1
@@ -157,27 +185,33 @@ downloadApp() {
 
     findPatchedApp || return 1
 
-    [ -e "apps/$APP_NAME/.data" ] && source "apps/$APP_NAME/.data"
+    # shellcheck source=/dev/null
+    [[ -f "apps/$APP_NAME/.data" ]] && source "apps/$APP_NAME/.data"
 
-    if [ "$(stat -c %s "apps/$APP_NAME/$APP_VER.apk" 2> /dev/null || echo 0)" == "$APP_SIZE" ]; then
+    EXISTING_SIZE=$(stat -c %s "apps/$APP_NAME/$APP_VER.apk" 2>/dev/null || echo 0)
+    if [[ "$APP_SIZE" =~ ^[1-9][0-9]*$ ]] && (( EXISTING_SIZE == APP_SIZE )); then
         if "${DIALOG[@]}" \
             --title '| App Found |' \
             --defaultno \
             --yesno "Apk file already exists!!\nDo you want to download again?" -1 -1; then
-            rm -rf "apps/$APP_NAME" &> /dev/null
+            rm -rf "apps/$APP_NAME"
         else
             return 0
         fi
-    elif [ -e "apps/$APP_NAME/$APP_VER" ]; then
+    elif [[ -d "apps/$APP_NAME/$APP_VER" ]]; then
         antisplitApp && return 0 || return 1
-    elif ! ls "apps/$APP_NAME/$APP_VER"* &> /dev/null; then
-        rm -rf "apps/$APP_NAME" &> /dev/null
+    else
+        local MATCH_FOUND=false f
+        for f in "apps/$APP_NAME/$APP_VER"*; do
+            [[ -e "$f" ]] && { MATCH_FOUND=true; break; }
+        done
+        [[ "$MATCH_FOUND" == false ]] && rm -rf "apps/$APP_NAME"
     fi
 
     fetchDownloadURL || return 1
     downloadAppFile || return 1
 
-    if [ "$APP_FORMAT" == "BUNDLE" ]; then
+    if [[ "$APP_FORMAT" == "BUNDLE" ]]; then
         antisplitApp || return 1
     fi
 }

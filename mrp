@@ -1,6 +1,8 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 SRC="$HOME/.local/mrp"
+INTERNET_ACCESS=true
+ROOT_ACCESS=false
 
 HELP="mrp
 
@@ -9,52 +11,59 @@ A TUI Wrapper for Morphe CLI
 Usage: mrp [OPTION]
 
 Options:
--h:  Print help statement
--i:  Disable internet access
--r:  Enable root access
--v:  Print current version"
+  -h, --help      Print help statement
+  -i, --offline   Disable internet access
+  -r, --root      Enable root access
+  -v, --version   Print current version"
 
-while getopts ":hHiIrRvV:help:version" OPT 2> /dev/null; do
-    case $OPT in
-        h | H | help)
-            echo -e "$HELP"
-            exit
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h | -H | --help)
+            printf '%s\n' "$HELP"
+            exit 0
             ;;
-        i | I)
+        -i | -I | --offline)
             INTERNET_ACCESS=false
             ;;
-        r | R)
-            su -c 'exit' &> /dev/null ;
-            ROOT_ACCESS=true
-            ;;
-        v | V | version)
-            if [ -e "$SRC" ]; then
-                source "$SRC/config/.info"
-                echo "$VERSION"
+        -r | -R | --root)
+            if su -c 'exit' &> /dev/null; then
+                ROOT_ACCESS=true
             else
-                echo "Mrp not installed !!"
+                printf 'Root access denied or unavailable.\n' >&2
+                exit 1
             fi
-            exit
             ;;
-        ?)
-            echo -e "Invalid option specified: -${OPTARG}"
-            echo -e "\n$HELP"
-            exit
+        -v | -V | --version)
+            if [[ -f "$SRC/config/.info" ]]; then
+                # shellcheck source=/dev/null
+                source "$SRC/config/.info"
+                printf '%s\n' "${VERSION:-debug}"
+            else
+                printf 'Mrp not installed !!\n' >&2
+                exit 1
+            fi
+            exit 0
+            ;;
+        *)
+            printf 'Invalid option specified: %s\n\n%s\n' "$1" "$HELP" >&2
+            exit 1
             ;;
     esac
+    shift
 done
 
 terminate() {
-    killall -9 curl &> /dev/null
-    killall -9 wget &> /dev/null
+    killall -9 curl wget &> /dev/null
+    tput cnorm
     clear
-    echo "Script terminated !!"
+    printf 'Script terminated !!\n'
     exit 1
 }
 trap terminate SIGTERM SIGINT SIGABRT
 
 installDependencies() {
-    echo "    [*] Checking dependencies..."
+    local PKGS=()
+    printf '    [*] Checking dependencies...\n'
 
     command -v aapt2 &> /dev/null || PKGS+=("aapt2")
     command -v java &> /dev/null || PKGS+=("openjdk-21")
@@ -66,31 +75,22 @@ installDependencies() {
     command -v jq &> /dev/null || PKGS+=("jq")
     command -v unzip &> /dev/null || PKGS+=("unzip")
 
-    if [ "${#PKGS[@]}" -ne 0 ]; then
-        echo "    [*] Installing dependencies..."
+    if (( ${#PKGS[@]} > 0 )); then
+        printf '    [*] Installing dependencies...\n'
         pkg update || return 1
         yes | pkg install "${PKGS[@]}" || return 1
     fi
-
-    return 0
 }
 
 if ! installDependencies; then
-    echo -e "Dependencies not installed !!\nRun again with stable internet connection."
+    printf 'Dependencies not installed !!\nRun again with stable internet connection.\n' >&2
     exit 1
 fi
 
 clear
 
-if [ "$ROOT_ACCESS" == true ] ; then
-    ROOT_ACCESS=true
-else
-    ROOT_ACCESS=false
-fi
-
 cd "$SRC" &> /dev/null || terminate
 
+export INTERNET_ACCESS
 bash main.sh "$ROOT_ACCESS"
-EXIT_CODE=$?
-
-exit "$EXIT_CODE"
+exit $?

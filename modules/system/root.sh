@@ -1,33 +1,47 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 getInstalledVersion() {
-    if [ "$ROOT_ACCESS" == true ] && su -c "pm list packages | grep -q $PKG_NAME"; then
-        INSTALLED_VERSION=$(su -c dumpsys package "$PKG_NAME" | sed -n '/versionName/s/.*=//p' | sed -n '1p')
+    [[ "$PKG_NAME" =~ ^[a-zA-Z0-9._]+$ ]] || return 1
+    if [[ "$ROOT_ACCESS" == true ]] && su -c "pm list packages | grep -q '^package:${PKG_NAME}$'"; then
+        INSTALLED_VERSION=$(su -c "dumpsys package '$PKG_NAME'" | sed -n '/versionName/s/.*=//p' | head -n 1)
     fi
 }
 
 mountApp() {
     notify info "Please Wait !!\nMounting $APP_NAME..."
-    if su -mm -c "/system/bin/sh root/mount.sh $PKG_NAME $APP_NAME $APP_VER $SOURCE" &> /dev/null; then
+    if su -mm -c "/system/bin/sh '$SRC/root/mount.sh' '$SRC' '$PKG_NAME' '$APP_NAME' '$APP_VER' '$SOURCE'" &> /dev/null; then
         notify msg "$APP_NAME Mounted Successfully !!"
     else
-        notify msg "Installation Failed !!"
-        termux-open --send "$STORAGE/mount_log.txt"
-        return 0
+        notify msg "Mount Installation Failed !!\nOpening mount log..."
+        termux-open --send "$STORAGE/logs/mount_log.txt" &> /dev/null
+        return 1
     fi
-    if [ "$LAUNCH_APP_AFTER_MOUNT" == "on" ]; then
-        su -c "settings list secure | sed -n -e 's/\/.*//' -e 's/default_input_method=//p' | xargs pidof | xargs kill -9 && pm resolve-activity --brief $PKG_NAME | tail -n 1 | xargs am start -n && pidof com.termux | xargs kill -9" &> /dev/null
+
+    if [[ "$LAUNCH_APP_AFTER_MOUNT" == "on" ]]; then
+        tput cnorm
+        su -c "
+            IME_PKG=\$(settings get secure default_input_method | cut -d/ -f1)
+            [ -n \"\$IME_PKG\" ] && pidof \"\$IME_PKG\" | xargs -r kill -9
+            ACTIVITY=\$(pm resolve-activity --brief '$PKG_NAME' | tail -n 1)
+            [ -n \"\$ACTIVITY\" ] && am start -n \"\$ACTIVITY\"
+            pidof com.termux | xargs -r kill -9
+        " &> /dev/null
     fi
 }
 
-umountApp() {
-    local PKG_NAME
-    readarray -t MOUNTED_PKGS < <(su -c 'ls /data/local/tmp/mrp | xargs basename -s ".apk" -a 2> /dev/null')
-    if [ ${#MOUNTED_PKGS[@]} == 0 ]; then
+unmountApp() {
+    local SELECTED_PKG MOUNTED_PKGS=()
+
+    readarray -t MOUNTED_PKGS < <(
+        su -c 'for f in /data/local/tmp/mrp/*.apk; do [ -e "$f" ] && basename "$f" .apk; done' 2> /dev/null
+    )
+
+    if (( ${#MOUNTED_PKGS[@]} == 0 )); then
         notify msg "No mounted app present!!"
-        return
+        return 0
     fi
-    if ! PKG_NAME=$(
+
+    SELECTED_PKG=$(
         "${DIALOG[@]}" \
             --title '| Unmount App |' \
             --no-items \
@@ -36,10 +50,13 @@ umountApp() {
             --menu "$NAVIGATION_HINT" -1 -1 0 \
             "${MOUNTED_PKGS[@]}" \
             2>&1 > /dev/tty
-    ); then
-        return
+    ) || return 0
+
+    [[ "$SELECTED_PKG" =~ ^[a-zA-Z0-9._]+$ ]] || return 1
+
+    if su -mm -c "/system/bin/sh '$SRC/root/unmount.sh' '$SELECTED_PKG'" &> /dev/null; then
+        notify msg "Unmount Successful !!"
+    else
+        notify msg "Unmount Failed !!"
     fi
-    su -mm -c "/system/bin/sh root/unmount.sh $PKG_NAME" &> /dev/null
-    notify msg "Unmount Successful !!"
-    unset MOUNTED_PKGS PKG_NAME
 }
