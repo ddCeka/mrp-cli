@@ -55,6 +55,8 @@ patchApp() {
     )
 
     mkdir -p "$STORAGE/logs"
+    [[ -f "$STORAGE/morphe.keystore" ]] && ARGUMENTS+=(--keystore="$STORAGE/morphe.keystore")
+
     {
         printf 'Root Access: %s\nApp: %s v%s\nArchitecture: %s\nCLI: %s\nPatches: %s\nArguments: %s\n\nLogs:\n' \
             "$ROOT_ACCESS" "$APP_NAME" "$APP_VER" "$ARCH" "$CLI_FILE" "$PATCHES_FILE" "${ARGUMENTS[*]}"
@@ -64,7 +66,6 @@ patchApp() {
         --continue-on-error --force --exclusive -p "$PATCHES_FILE" \
         --out="apps/$APP_NAME/$APP_VER-$SOURCE.apk" \
         "${ARGUMENTS[@]}" \
-        --keystore="$STORAGE/morphe.keystore" \
         "apps/$APP_NAME/$APP_VER.apk" 2>&1 |
         tee -a "$STORAGE/logs/patch_log.txt" |
         "${DIALOG[@]}" \
@@ -73,11 +74,16 @@ patchApp() {
             --programbox "Patching $APP_NAME $APP_VER" -1 -1
 
     EXIT_CODE=${PIPESTATUS[0]}
-    rm -rf "assets/morphe-data"
     tput civis
 
     if [[ $EXIT_CODE -ne 0 ]] || [[ ! -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]]; then
+        rm -rf "assets/morphe-data"
+        rm -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk"
         notify msg "Patching failed (exit code: $EXIT_CODE) !!\nCheck $STORAGE/logs/patch_log.txt"
         return 1
     fi
+    if [[ ! -f "$STORAGE/morphe.keystore" && -f "assets/morphe-data/morphe.keystore" ]]; then
+        cp "assets/morphe-data/morphe.keystore" "$STORAGE/morphe.keystore"
+    fi
+    rm -rf "assets/morphe-data"
 }
