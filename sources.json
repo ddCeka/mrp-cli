@@ -32,10 +32,18 @@
         }
     },
     {
+        "source": "Bearin",
+        "repository": "bearinmindcat/morphe-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/bearinmindcat/morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
         "source": "Binarymend",
         "repository": "binarymend/morphe-patches",
         "api": {
-            "json": "https://raw.githubusercontent.com/Binarymend/morphe-patches/refs/heads/main/patches-list.json",
+            "json": "https://raw.githubusercontent.com/binarymend/morphe-patches/refs/heads/main/patches-list.json",
             "version": null
         }
     },
@@ -48,18 +56,34 @@
         }
     },
     {
-        "source": "Hoo-dles",
-        "repository": "hoo-dles/morphe-patches",
-        "api": {
-            "json": "https://raw.githubusercontent.com/hoo-dles/morphe-patches/refs/heads/main/patches-list.json",
-            "version": null
-        }
-    },
-    {
         "source": "Hooman",
         "repository": "arandomhooman/hoomans-morphe-patches",
         "api": {
             "json": "https://raw.githubusercontent.com/arandomhooman/hoomans-morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Hxreborn",
+        "repository": "hxreborn/morphe-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/hxreborn/morphe-patches/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Icy",
+        "repository": "icysymmetra/tiktok-patches-for-morphe",
+        "api": {
+            "json": "https://raw.githubusercontent.com/icysymmetra/tiktok-patches-for-morphe/refs/heads/main/patches-list.json",
+            "version": null
+        }
+    },
+    {
+        "source": "Jasonwu",
+        "repository": "jasonwu1994/Gboard-patches",
+        "api": {
+            "json": "https://raw.githubusercontent.com/jasonwu1994/Gboard-patches/refs/heads/main/patches-list.json",
             "version": null
         }
     },
