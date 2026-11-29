@@ -77,6 +77,10 @@ installDependencies() {
     command -v unzip &> /dev/null || PKGS+=("unzip")
 
     if (( ${#PKGS[@]} > 0 )); then
+        if [[ "$INTERNET_ACCESS" == false ]]; then
+            printf 'Missing dependencies (%s) and offline mode (-i) is enabled.\n' "${PKGS[*]}" >&2
+            return 1
+        fi
         printf '    [*] Installing dependencies...\n'
         pkg update || return 1
         yes | pkg install "${PKGS[@]}" || return 1
@@ -84,7 +88,11 @@ installDependencies() {
 }
 
 if ! installDependencies; then
-    printf 'Dependencies not installed !!\nRun again with stable internet connection.\n' >&2
+    if [[ "$INTERNET_ACCESS" == false ]]; then
+        printf 'Install the missing dependencies online first before using -i / --offline.\n' >&2
+    else
+        printf 'Dependencies not installed !!\nRun again with stable internet connection.\n' >&2
+    fi
     exit 1
 fi
 
