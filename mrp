@@ -3,6 +3,7 @@
 SRC="$HOME/.local/mrp"
 INTERNET_ACCESS=true
 ROOT_ACCESS=false
+UPDATE_SRC=false
 
 HELP="mrp
 
@@ -14,6 +15,7 @@ Options:
   -h, --help      Print help statement
   -i, --offline   Disable internet access
   -r, --root      Enable root access
+  -u, --update    Check and install updates
   -v, --version   Print current version"
 
 while [[ $# -gt 0 ]]; do
@@ -32,6 +34,9 @@ while [[ $# -gt 0 ]]; do
                 printf 'Root access denied or unavailable.\n' >&2
                 exit 1
             fi
+            ;;
+        -u | -U | --update)
+            UPDATE_SRC=true
             ;;
         -v | -V | --version)
             if [[ -f "$SRC/config/.info" ]]; then
@@ -52,8 +57,13 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
+if [[ "$UPDATE_SRC" == true && "$INTERNET_ACCESS" == false ]]; then
+    printf 'Cannot update (-u) while offline mode (-i) is enabled.\n' >&2
+    exit 1
+fi
+
 terminate() {
-    killall -9 curl wget &> /dev/null
+    pkill -9 -f "curl|wget" &> /dev/null
     tput cnorm
     clear
     printf 'Script terminated !!\n'
@@ -87,6 +97,48 @@ installDependencies() {
     fi
 }
 
+fetchSrc() {
+    [[ "$UPDATE_SRC" == false || "$INTERNET_ACCESS" == false ]] && return 0
+
+    if [[ -f "$SRC/config/.info" ]]; then
+        # shellcheck source=/dev/null
+        source "$SRC/config/.info"
+    fi
+
+    printf '    [*] Checking latest release...\n'
+    local RELEASE_JSON TAG DEB_URL DEB_FILE
+    RELEASE_JSON=$(curl -fsSL --connect-timeout 5 'https://api.github.com/repos/ddCeka/mrp-cli/releases/latest' 2> /dev/null)
+    if [[ -z "$RELEASE_JSON" ]]; then
+        printf 'Unable to fetch release info. Check your internet connection.\n' >&2
+        exit 1
+    fi
+
+    TAG=$(jq -r '.tag_name // empty' <<< "$RELEASE_JSON")
+    if [[ -z "$TAG" || "${TAG#v}" == "${VERSION#v}" ]]; then
+        printf 'Mrp is already up to date (%s).\n' "${VERSION:-$TAG}"
+        exit 0
+    fi
+
+    DEB_URL=$(jq -r '.assets[] | select(.name | endswith("-termux.deb")).browser_download_url // empty' <<< "$RELEASE_JSON")
+    if [[ -z "$DEB_URL" ]]; then
+        printf 'No Termux .deb package found for %s.\n' "$TAG" >&2
+        exit 1
+    fi
+
+    printf '    [*] Installing Mrp %s...\n' "$TAG"
+    DEB_FILE="${PREFIX:-/data/data/com.termux/files/usr}/tmp/mrp-cli_${TAG#v}.deb"
+
+    if wget -q --show-progress "$DEB_URL" -O "$DEB_FILE" && pkg install -y "$DEB_FILE"; then
+        rm -f "$DEB_FILE"
+        printf 'Mrp %s is now installed.\nRun '\''mrp -h'\'' for help.\n' "$TAG"
+        exit 0
+    fi
+
+    rm -f "$DEB_FILE"
+    printf 'Unable to install Mrp %s !!\nPlease try again with proper Internet.\n' "$TAG" >&2
+    exit 1
+}
+
 if ! installDependencies; then
     if [[ "$INTERNET_ACCESS" == false ]]; then
         printf 'Install the missing dependencies online first before using -i / --offline.\n' >&2
@@ -95,6 +147,8 @@ if ! installDependencies; then
     fi
     exit 1
 fi
+
+fetchSrc
 
 clear
 
