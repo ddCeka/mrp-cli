@@ -18,10 +18,11 @@ fi
 VERSION="${VERSION:-0.0.1}"
 PKG_DIR="build"
 PREFIX_PATH="$PKG_DIR/data/data/com.termux/files/usr"
-MODULE_PATH="$PKG_DIR/data/data/com.termux/files/home/.local/mrp"
+MODULE_PATH="$PKG_DIR/data/data/com.termux/files/home/.config/mrp"
 
 rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR/DEBIAN" "$PREFIX_PATH/bin" "$MODULE_PATH"
+chmod 0755 "$PKG_DIR/DEBIAN"
 
 cp mrp "$PREFIX_PATH/bin/mrp"
 cp main.sh sources.json "$MODULE_PATH/"

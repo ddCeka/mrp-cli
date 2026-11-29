@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-SRC="$HOME/.local/mrp"
+SRC="$HOME/.config/mrp"
 # shellcheck source=/dev/null
 source "$SRC/config/.info"
 

@@ -5,7 +5,7 @@ if [[ -z "$PREFIX" || ! -d "$PREFIX" ]]; then
     exit 1
 fi
 
-TERMUX_DIR="$HOME/.local/mrp"
+TERMUX_DIR="$HOME/.config/mrp"
 
 exit_on_signal_SIGINT() {
     printf '\n\n    [*] Script interrupted.\n\n' >&2

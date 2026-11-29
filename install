@@ -6,7 +6,7 @@ if [[ -z "$PREFIX" || ! -d "$PREFIX" || "$PREFIX" != *com.termux* ]]; then
     exit 1
 fi
 
-TERMUX_DIR="$HOME/.local/mrp"
+TERMUX_DIR="$HOME/.config/mrp"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 exit_on_signal_SIGINT() {

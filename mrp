@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-SRC="$HOME/.local/mrp"
+SRC="$HOME/.config/mrp"
 INTERNET_ACCESS=true
 ROOT_ACCESS=false
 UPDATE_SRC=false

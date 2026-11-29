@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-SRC="$HOME/.local/mrp"
-source "$SRC/config/.info"
+SRC="$HOME/.config/mrp"
+source config/.info
 STORAGE="/storage/emulated/0/AppManager/apks"
 
 ARCH=$(getprop ro.product.cpu.abi)
