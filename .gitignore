@@ -1,0 +1,5 @@
+build/
+*.deb
+assets/
+apps/
+config/.config
