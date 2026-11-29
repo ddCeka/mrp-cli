@@ -1,4 +1,5 @@
 # Mrp 🛠️
+
 ### A TUI wrapper for Morphe CLI with amazing features.
 
 ## Termux
@@ -14,6 +15,7 @@
 
 
 # Features
+
 1. Auto fetches Patches and CLI
 2. Interactive and Easy to use
 3. Support APK download from ApkMirror or Importing from storage
@@ -24,11 +26,17 @@
 # Guide
 
 ## Installation
+
 1. Download and Install [Termux](#termux).
 2. Open Termux.
 3. Clone this repo and run `./install`.
 
+or
+
+- Install the deb package provided in release
+
 ## Usage
+
 After installation, type `mrp` in termux and press enter.
 
 Or use with arguments. Check them with `mrp -h`
@@ -37,11 +45,17 @@ Or use with arguments. Check them with `mrp -h`
 > simply rename .apks to .apkm then you can import it too.
 
 ## Uninstallation
+
 1. Open Termux.
 2. Cd to cloned repository directory.
 3. Run `./uninstall`
 
+or
+
+- Uninstall normally if using deb package
+
 # Thanks & Credits
+
 [Morphe](https://github.com/MorpheApp)  
 
 ## Patches sources used in here
