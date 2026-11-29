@@ -78,7 +78,6 @@ patchApp() {
 
     if [[ $EXIT_CODE -ne 0 ]] || [[ ! -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]]; then
         rm -rf "assets/morphe-data"
-        rm -f "apps/$APP_NAME/$APP_VER-$SOURCE.apk"
         notify msg "Patching failed (exit code: $EXIT_CODE) !!\nCheck $STORAGE/logs/patch_log.txt"
         return 1
     fi
