@@ -31,9 +31,7 @@
 2. Open Termux.
 3. Clone this repo and run `./install`.
 
-or
-
-- Install the deb package provided in release
+or install the deb package provided in release
 
 ## Usage
 
@@ -50,9 +48,7 @@ Or use with arguments. Check them with `mrp -h`
 2. Cd to cloned repository directory.
 3. Run `./uninstall`
 
-or
-
-- Uninstall normally if using deb package
+or uninstall normally if using deb package
 
 # Thanks & Credits
 
@@ -64,10 +60,13 @@ or
 - [adobo](https://github.com/jkennethcarino/adobo)
 - [android-patches-xtra](https://github.com/BholeyKaBhakt/android-patches-xtra)
 - [android-tv](https://github.com/ajstrick81/morphe-androidtv-patches)
+- [bearinmindcat](https://github.com/bearinmindcat/morphe-patches)
 - [binarymend](https://github.com/binarymend/morphe-patches)
 - [de-vanced](https://github.com/RookieEnough/De-Vanced)
-- [hoo-dles](https://github.com/hoo-dles/morphe-patches)
 - [hooman](https://github.com/arandomhooman/hoomans-morphe-patches)
+- [hxreborn](https://github.com/hxreborn/morphe-patches)
+- [icysymmetra](https://github.com/icysymmetra/tiktok-patches-for-morphe)
+- [jasonwu1994](https://github.com/jasonwu1994/Gboard-patches)
 - [lain](https://github.com/kiraio-moe/Lain-Patches)
 - [mix](https://github.com/IMXEren/mix-patches)
 - [patcheddit](https://github.com/wchill/patcheddit)
