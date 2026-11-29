@@ -88,7 +88,7 @@ extractMeta() {
             notify msg "The Bundle you selected is not valid. Download again and retry."
             return 1
         fi
-        if jq -e --arg ARCH "$ARCH" '(.arches // []) | index($ARCH) == null' <<< "$APP_INFO" &> /dev/null; then
+        if jq -e --arg ARCH "$ARCH" '((.arches // []) | length > 0) and ((.arches // []) | index($ARCH) == null)' <<< "$APP_INFO" &> /dev/null; then
             notify msg "The selected Apk Bundle doesn't contain $ARCH lib.\nChoose another file."
             return 1
         fi

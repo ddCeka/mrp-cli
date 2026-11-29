@@ -7,6 +7,7 @@ main() {
     setEnv SOURCE "Morphe" init config/.config
     setEnv LIGHT_THEME "off" init config/.config
     setEnv PREFER_SPLIT_APK "on" init config/.config
+    setEnv PREFER_STRIP_LIB "off" init config/.config
     setEnv LAUNCH_APP_AFTER_MOUNT "off" init config/.config
     setEnv ALLOW_APP_VERSION_DOWNGRADE "off" init config/.config
     # shellcheck source=/dev/null

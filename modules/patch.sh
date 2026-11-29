@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 findPatchedApp() {
     if [[ -e "apps/$APP_NAME/$APP_VER-$SOURCE.apk" ]]; then
@@ -46,7 +46,13 @@ patchApp() {
             (
                 $OPTIONS[] |
                 if .patchName == $PATCH_NAME and .value != null then
-                    "-O=" + .key + "=" + (.value | tostring)
+                    "-O" + .key + "=" + (
+                        if (.value | type) == "array" then
+                            "[" + (.value | join(",")) + "]"
+                        else
+                            (.value | tostring)
+                        end
+                    )
                 else
                     empty
                 end
@@ -56,6 +62,14 @@ patchApp() {
 
     mkdir -p "$STORAGE/logs"
     [[ -f "$STORAGE/morphe.keystore" ]] && ARGUMENTS+=(--keystore="$STORAGE/morphe.keystore")
+
+    if [[ "$PREFER_STRIP_LIB" == "on" && -n "$ARCH" ]]; then
+        local APK_ABIS
+        APK_ABIS=$(unzip -Z1 "apps/$APP_NAME/$APP_VER.apk" "lib/*" 2>/dev/null | cut -d'/' -f2 | sort -u)
+        if grep -Fxq "$ARCH" <<< "$APK_ABIS" && (( $(wc -l <<< "$APK_ABIS") > 1 )); then
+            ARGUMENTS+=(--striplibs="$ARCH")
+        fi
+    fi
 
     {
         printf 'Root Access: %s\nApp: %s v%s\nArchitecture: %s\nCLI: %s\nPatches: %s\nArguments: %s\n\nLogs:\n' \

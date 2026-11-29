@@ -68,6 +68,7 @@ installDependencies() {
     command -v aapt2 &> /dev/null || PKGS+=("aapt2")
     command -v java &> /dev/null || PKGS+=("openjdk-21")
     command -v apkeditor &> /dev/null || PKGS+=("apkeditor")
+    command -v curl &> /dev/null || PKGS+=("curl")
     command -v wget &> /dev/null || PKGS+=("wget")
     command -v tput &> /dev/null || PKGS+=("ncurses-utils")
     command -v dialog &> /dev/null || PKGS+=("dialog")

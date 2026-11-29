@@ -6,6 +6,7 @@ configure() {
     CONFIG_KEYS=(
         "LIGHT_THEME"
         "PREFER_SPLIT_APK"
+        "PREFER_STRIP_LIB"
         "LAUNCH_APP_AFTER_MOUNT"
         "ALLOW_APP_VERSION_DOWNGRADE"
     )
